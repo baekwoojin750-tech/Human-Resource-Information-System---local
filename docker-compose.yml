@@ -81,7 +81,7 @@ services:
       - "ENABLE_ADMIN_CONSOLE=true"
       - "ADMIN_USER=admin"
       - "ADMIN_PASS=admin123"
-      - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:server_name=192.168.0.171:9980 --o:storage.wopi.allow_localhost=true --o:net.post_allow.host[0]=nginx --o:net.post_allow.host[1]=192.168.0.171 --o:storage.wopi.alias_groups[@mode]=first"
+      - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:storage.wopi.allow_localhost=true --o:net.post_allow.host[0]=nginx --o:storage.wopi.alias_groups[@mode]=first"
     networks:
       - psa-network
     volumes:

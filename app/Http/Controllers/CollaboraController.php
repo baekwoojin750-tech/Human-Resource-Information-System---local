@@ -260,9 +260,9 @@ class CollaboraController extends Controller
 
     private function buildCollaboraUrl(string $token, string $fileName, bool $readOnly): string
     {
-        $publicBase    = rtrim(config('app.url'), '/');
-        $wopiBase      = rtrim(config('app.wopi_base_url', $publicBase), '/');
-        $collaboraBase = rtrim(config('app.collabora_url', $publicBase), '/');
+        $publicBase    = rtrim(request()->getSchemeAndHttpHost() ?: config('app.url'), '/');
+        $wopiBase      = rtrim(config('app.wopi_base_url') ?: $publicBase, '/');
+        $collaboraBase = rtrim(config('app.collabora_url') ?: $publicBase, '/');
 
         $wopiSrc        = $wopiBase . route('wopi.files.info', ['token' => $token], false);
         $encodedWopiSrc = urlencode($wopiSrc);

@@ -358,9 +358,9 @@ public function edit(Request $request, int $user)
             'originalName' => $doc->original_name,
         ]);
 
-        $publicBase    = rtrim(config('app.url'), '/');
-        $wopiBase      = rtrim(config('app.wopi_base_url', $publicBase), '/');
-        $collaboraBase = rtrim(config('app.collabora_url', $publicBase), '/');
+        $publicBase    = rtrim($request->getSchemeAndHttpHost() ?: config('app.url'), '/');
+        $wopiBase      = rtrim(config('app.wopi_base_url') ?: $publicBase, '/');
+        $collaboraBase = rtrim(config('app.collabora_url') ?: $publicBase, '/');
         $wopiSrc       = $wopiBase . route('wopi.files.info', ['token' => $token], false);
         $collaboraUrl  = $collaboraBase
             . '/browser/dist/cool.html?WOPISrc=' . urlencode($wopiSrc)

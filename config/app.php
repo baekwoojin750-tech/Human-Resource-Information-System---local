@@ -54,8 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
-  'wopi_base_url' => env('WOPI_BASE_URL', 'http://nginx'),
-'collabora_url' => env('COLLABORA_URL', 'http://192.168.0.171:9980'),
+    'wopi_base_url' => env('WOPI_BASE_URL', 'http://nginx'),
+    'collabora_url' => env('COLLABORA_URL', ''),
 
     /*
     |--------------------------------------------------------------------------
