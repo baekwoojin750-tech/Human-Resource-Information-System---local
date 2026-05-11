@@ -1,0 +1,104 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: psa-local-app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    networks:
+      - psa-network
+    depends_on:
+      - db
+      - redis
+
+  nginx:
+    image: nginx:alpine
+    container_name: psa-local-nginx
+    restart: unless-stopped
+    ports:
+      - "8888:80"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - psa-network
+    depends_on:
+      - app
+      - collabora
+
+  db:
+    image: mysql:8.0
+    container_name: psa-local-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: psa
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: root
+      MYSQL_USER: psa_user
+    ports:
+      - "3308:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - psa-network
+
+  redis:
+    image: redis:alpine
+    container_name: psa-local-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - psa-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: psa-local-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8090:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: psa_user
+      PMA_PASSWORD: root
+    networks:
+      - psa-network
+    depends_on:
+      - db
+
+  collabora:
+    image: collabora/code:latest
+    container_name: psa-local-collabora
+    restart: unless-stopped
+    ports:
+      - "9980:9980"
+    environment:
+      - "DONT_GEN_SSL_CERT=true"
+      - "ENABLE_ADMIN_CONSOLE=true"
+      - "ADMIN_USER=admin"
+      - "ADMIN_PASS=admin123"
+      - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:server_name=192.168.0.171:9980 --o:storage.wopi.allow_localhost=true --o:net.post_allow.host[0]=nginx --o:net.post_allow.host[1]=192.168.0.171 --o:storage.wopi.alias_groups[@mode]=first"
+    networks:
+      - psa-network
+    volumes:
+      - collabora_data:/opt/lool
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9980/hosting/discovery"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+networks:
+  psa-network:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local
+  collabora_data:
+    driver: local

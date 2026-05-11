@@ -1,0 +1,20 @@
+f = open(r'C:\psa-local\resources\views\admin\users\index.blade.php', 'rb')
+c = f.read()
+f.close()
+
+# Try both line endings
+needle_lf   = b'<script>\nfunction showToast'
+needle_crlf = b'<script>\r\nfunction showToast'
+
+idx_lf   = c.find(needle_lf)
+idx_crlf = c.find(needle_crlf)
+
+print(f'LF   index: {idx_lf}')
+print(f'CRLF index: {idx_crlf}')
+
+# Find showToast regardless
+idx = c.find(b'function showToast')
+print(f'showToast index: {idx}')
+if idx >= 0:
+    chunk = c[max(0,idx-20):idx+20]
+    print('Context bytes:', chunk)
