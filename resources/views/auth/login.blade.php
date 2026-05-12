@@ -624,7 +624,6 @@
                         <input type="checkbox" id="remember" name="remember">
                         <label for="remember">Remember me</label>
                     </div>
-                    <a href="#" class="forgot-link">Forgot Password?</a>
                 </div>
 
                 <div class="btn-login-wrap">

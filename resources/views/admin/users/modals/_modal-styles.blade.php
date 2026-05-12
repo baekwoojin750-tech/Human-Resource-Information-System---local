@@ -1,4 +1,4 @@
-{{--
+﻿{{--
     Shared modal styles — included once by the first modal partial (create.blade.php).
     All modals on this page reuse these classes.
 --}}

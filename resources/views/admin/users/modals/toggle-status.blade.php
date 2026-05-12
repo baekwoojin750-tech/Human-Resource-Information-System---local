@@ -1,4 +1,4 @@
-{{-- ── modals/toggle-status.blade.php ──────────────────────────────
+﻿{{-- ── modals/toggle-status.blade.php ──────────────────────────────
      Triggered by: toggleStatus(id, newStatus, name)
      Submits to:   PATCH /admin/users/{id}/status  (admin.users.toggleStatus)
      The form action + hidden status value are set dynamically in JS.

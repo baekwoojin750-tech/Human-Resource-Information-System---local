@@ -1,4 +1,4 @@
-{{--
+﻿{{--
     admin/users/modals/view.blade.php
     ─────────────────────────────────
     View-Details modal with two tabs:
@@ -818,3 +818,4 @@ document.getElementById('vm-preview-backdrop').addEventListener('click', functio
     if (e.target === this) closeVmPreview();
 });
 </script>
+

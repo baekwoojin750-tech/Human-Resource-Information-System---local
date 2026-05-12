@@ -1362,6 +1362,7 @@ main.app-content {
                 <button class="pp-tab" onclick="ppFilter('performance',this)">Performance</button>
                 <button class="pp-tab" onclick="ppFilter('leave',this)">Leave</button>
                 <button class="pp-tab" onclick="ppFilter('legal',this)">Legal</button>
+                <button class="pp-tab" onclick="ppFilter('service',this)">Service</button>
             </div>
 
             <div class="pp-fgrid">
@@ -1416,6 +1417,42 @@ main.app-content {
                         </div>
                     </div>
                 @endforeach
+
+                {{-- SERVICE RECORDS TILE --}}
+                <div class="pp-fcell rp"
+                     data-category="service"
+                     data-key="SERVICE_RECORDS"
+                     data-label="Service Records"
+                     data-sub="Upload &amp; manage service records"
+                     data-accept="*"
+                     data-type="SRC"
+                     data-done="{{ count($serviceRecords) > 0 ? '1' : '0' }}"
+                     onclick="ppOpenServiceRecordsModal()">
+                    <div class="pp-ficon-area">
+                        <div class="pp-ficon-wrap">
+                            <div class="pp-ficon fi-pdf">
+                                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                <span class="pp-ftype">SRC</span>
+                            </div>
+                            @if(count($serviceRecords) > 0)
+                            <div class="pp-fcheck">
+                                <svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="pp-fbar">
+                        <div class="pp-fname-row">
+                            <span class="pp-fname">Service Records</span>
+                            @if(count($serviceRecords) > 0)
+                                <span class="pp-freplace-badge">{{ count($serviceRecords) }} records</span>
+                            @else
+                                <span class="pp-fchev">›</span>
+                            @endif
+                        </div>
+                        <div class="pp-fsub">Upload &amp; manage service records</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -2093,6 +2130,18 @@ main.app-content {
                                             <span class="material-icons">edit</span>
                                         </button>
                                         <button type="button"
+                                            class="pp-ld-btn-icon"
+                                            title="Upload File"
+                                            style="border-color:rgba(245,197,24,0.25);color:#f5c518;"
+                                            data-key="ld_{{ $ld->id }}"
+                                            data-label="L&amp;D — {{ Str::limit($ld->title_of_learning_development, 30) }}"
+                                            data-sub="Learning &amp; Development"
+                                            data-accept="*"
+                                            data-type="Any"
+                                            onclick="ppOpenUpload(this)">
+                                            <span class="material-icons" style="font-size:14px;">upload_file</span>
+                                        </button>
+                                        <button type="button"
                                             class="pp-ld-btn-icon pp-ld-btn-del"
                                             title="Delete"
                                             onclick="ModalDelete(
@@ -2202,6 +2251,44 @@ main.app-content {
     </div>
 
     <script>
+/* ── ES5 polyfills ── */
+if (!Array.prototype.find) {
+    Array.prototype.find = function(cb) {
+        for (var i = 0; i < this.length; i++) { if (cb(this[i], i, this)) return this[i]; }
+    };
+}
+if (!Array.prototype.findIndex) {
+    Array.prototype.findIndex = function(cb) {
+        for (var i = 0; i < this.length; i++) { if (cb(this[i], i, this)) return i; }
+        return -1;
+    };
+}
+if (!Array.prototype.includes) {
+    Array.prototype.includes = function(v) { return this.indexOf(v) !== -1; };
+}
+if (!String.prototype.includes) {
+    String.prototype.includes = function(v) { return this.indexOf(v) !== -1; };
+}
+</script>
+<script>
+/* ES5 polyfills for Array.prototype.find and Array.prototype.findIndex */
+if (!Array.prototype.find) {
+    Array.prototype.find = function(cb) {
+        for (var i = 0; i < this.length; i++) { if (cb(this[i], i, this)) return this[i]; }
+        return undefined;
+    };
+}
+if (!Array.prototype.findIndex) {
+    Array.prototype.findIndex = function(cb) {
+        for (var i = 0; i < this.length; i++) { if (cb(this[i], i, this)) return i; }
+        return -1;
+    };
+}
+if (!Array.prototype.includes) {
+    Array.prototype.includes = function(val) { return this.indexOf(val) !== -1; };
+}
+</script>
+<script>
     (function () {
         var baseEditUrl = @json($isAdmin ? url('admin/learning-development') : url('employee/learning-development'));
         var storeUrl    = @json(route($ldStoreRoute));
@@ -2403,7 +2490,7 @@ main.app-content {
             var allRows = document.querySelectorAll('#pp-ld-tbody .pp-ld-row');
             if (!allRows.length) return;
 
-            var rows  = Array.from(allRows).filter(function (r) { return !r.classList.contains('pp-ld-filtered-hide'); });
+            var rows  = [].slice.call(allRows).filter(function (r) { return !r.classList.contains('pp-ld-filtered-hide'); });
             var total = rows.length;
             var pages = Math.max(1, Math.ceil(total / PER_PAGE));
             var page  = ppLdState.page;
@@ -2496,13 +2583,13 @@ main.app-content {
             yearSel.innerHTML = '<option value="">All Years</option>';
             divSel.innerHTML  = '<option value="">All Divisions</option>';
 
-            Array.from(years).sort().reverse().forEach(function (y) {
+            [].slice.call(years).sort().reverse().forEach(function (y) {
                 var o = document.createElement('option');
                 o.value = y; o.textContent = y;
                 if (y === curYear) o.selected = true;
                 yearSel.appendChild(o);
             });
-            Array.from(divisions).sort().forEach(function (d) {
+            [].slice.call(divisions).sort().forEach(function (d) {
                 var o = document.createElement('option');
                 o.value = d; o.textContent = d;
                 if (d === curDiv) o.selected = true;
@@ -2511,9 +2598,9 @@ main.app-content {
         }
 
         window.ppLdApplyFilters = function () {
-            var search   = (document.getElementById('pp-ld-search')?.value || '').toLowerCase().trim();
-            var year     = document.getElementById('pp-ld-filter-year')?.value   || '';
-            var division = document.getElementById('pp-ld-filter-division')?.value || '';
+            var search   = ((document.getElementById('pp-ld-search') ? document.getElementById('pp-ld-search').value : '') || '').toLowerCase().trim();
+            var year     = (document.getElementById('pp-ld-filter-year') ? document.getElementById('pp-ld-filter-year').value : '')   || '';
+            var division = (document.getElementById('pp-ld-filter-division') ? document.getElementById('pp-ld-filter-division').value : '') || '';
             var rows     = document.querySelectorAll('#pp-ld-tbody .pp-ld-row');
             var visible  = 0;
 
@@ -2524,7 +2611,7 @@ main.app-content {
                 var df      = cells[3] ? cells[3].textContent.trim() : '';
                 var divText = cells[5] ? cells[5].textContent.trim() : '';
 
-                var matchSearch   = !search   || title.includes(search) || sponsor.includes(search);
+                var matchSearch   = !search   || (title.indexOf(search) !== -1) || (sponsor.indexOf(search) !== -1);
                 var matchYear     = !year     || (df.split('/')[2] || '').trim() === year;
                 var matchDivision = !division || divText === division;
 
@@ -2596,7 +2683,7 @@ main.app-content {
         };
 
         window.ppLdBulkDelete = function () {
-    var ids = Array.from(document.querySelectorAll('#pp-ld-tbody .pp-ld-row-cb:checked'))
+    var ids = [].slice.call(document.querySelectorAll('#pp-ld-tbody .pp-ld-row-cb:checked'))
                   .map(function (cb) { return cb.dataset.id; });
     if (!ids.length) return;
 
@@ -2846,7 +2933,7 @@ function ppLdDoBulkDelete(ids) {
         }
     }
     function ppBackdrop(e) { if (e.target === document.getElementById('pp-modal')) closeProfileModal(); }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeProfileModal(); ppCloseUpload?.(); ppCloseFileModal?.(); } });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { closeProfileModal(); (typeof ppCloseUpload === 'function' && ppCloseUpload()); (typeof ppCloseFileModal === 'function' && ppCloseFileModal()); } });
 
     // ── Global modal notifications (replaces inline pp-alert divs) ──
     document.addEventListener('DOMContentLoaded', function () {
@@ -2894,12 +2981,12 @@ function ppLdDoBulkDelete(ids) {
     }
 
     window.ppTogglePassword = function(btn) {
-        const dots   = document.getElementById('pp-pw-dots');
-        const text   = document.getElementById('pp-pw-text');
-        const label  = document.getElementById('pp-pw-label');
-        const eyeOn  = document.getElementById('pp-pw-eye');
-        const eyeOff = document.getElementById('pp-pw-eye-off');
-        const isHidden = dots.style.display !== 'none';
+        var dots   = document.getElementById('pp-pw-dots');
+        var text   = document.getElementById('pp-pw-text');
+        var label  = document.getElementById('pp-pw-label');
+        var eyeOn  = document.getElementById('pp-pw-eye');
+        var eyeOff = document.getElementById('pp-pw-eye-off');
+        var isHidden = dots.style.display !== 'none';
         if (isHidden) {
             dots.style.display='none'; text.style.display='inline';
             eyeOn.style.display='none'; eyeOff.style.display='block';
@@ -3012,36 +3099,36 @@ function ppLdDoBulkDelete(ids) {
 </div>
 
 <script>
-    const ppHp = document.getElementById('pp-hover-preview');
-    let ppHpTimer = null, ppHpCurrent = null;
+    var ppHp = document.getElementById('pp-hover-preview');
+    var ppHpTimer = null, ppHpCurrent = null;
 
     window.ppHoverShow = function(e, item) {
-        const url = item.dataset.url;
+        var url = item.dataset.url;
         if (!url) return;
         clearTimeout(ppHpTimer);
-        ppHpTimer = setTimeout(() => {
+        ppHpTimer = setTimeout(function() {
             if (item.querySelector('.pp-sb-dropdown.open')) return;
             ppHpCurrent = item;
-            const type = item.dataset.type.toLowerCase();
+            var type = item.dataset.type.toLowerCase();
             document.getElementById('pp-hp-icon').textContent = item.dataset.icon;
             document.getElementById('pp-hp-name').textContent = item.dataset.name;
             document.getElementById('pp-hp-sub').textContent  = item.dataset.sub;
             document.getElementById('pp-hp-type').textContent = item.dataset.type;
-            const colorMap = {
+            var colorMap = {
                 xlsx:{ bg:'linear-gradient(145deg,#22c55e,#15803d)', fg:'rgba(22,101,52,0.25)', text:'#22c55e' },
                 xls: { bg:'linear-gradient(145deg,#22c55e,#15803d)', fg:'rgba(22,101,52,0.25)', text:'#22c55e' },
                 docx:{ bg:'linear-gradient(145deg,#60a5fa,#2563eb)', fg:'rgba(37,99,235,0.2)',  text:'#3b82f6' },
                 doc: { bg:'linear-gradient(145deg,#60a5fa,#2563eb)', fg:'rgba(37,99,235,0.2)',  text:'#3b82f6' },
                 pdf: { bg:'linear-gradient(145deg,#f87171,#dc2626)', fg:'rgba(220,38,38,0.2)',  text:'#ef4444' },
             };
-            const c = colorMap[type] || { bg:'linear-gradient(145deg,#a78bfa,#7c3aed)', fg:'rgba(124,58,237,0.2)', text:'#8b5cf6' };
+            var c = colorMap[type] || { bg:'linear-gradient(145deg,#a78bfa,#7c3aed)', fg:'rgba(124,58,237,0.2)', text:'#8b5cf6' };
             document.getElementById('pp-hp-preview-area').style.background = c.fg;
             document.getElementById('pp-hp-preview-bg').style.color = c.text;
             document.getElementById('pp-hp-preview-icon').style.background = c.bg;
             document.getElementById('pp-hp-preview-type').textContent  = item.dataset.type;
             document.getElementById('pp-hp-preview-label').textContent = item.dataset.sub;
-            const rect = item.getBoundingClientRect();
-            let left = rect.left - 270 - 12, top = rect.top + rect.height/2 - 115;
+            var rect = item.getBoundingClientRect();
+            var left = rect.left - 270 - 12, top = rect.top + rect.height/2 - 115;
             if (left < 8) left = rect.right + 12;
             if (top + 230 > window.innerHeight - 8) top = window.innerHeight - 230 - 8;
             if (top < 8) top = 8;
@@ -3051,22 +3138,22 @@ function ppLdDoBulkDelete(ids) {
     };
     window.ppHoverHide = function() {
         clearTimeout(ppHpTimer);
-        ppHpTimer = setTimeout(() => { ppHp.classList.remove('visible'); ppHpCurrent = null; }, 120);
+        ppHpTimer = setTimeout(function() { ppHp.classList.remove('visible'); ppHpCurrent = null; }, 120);
     };
 
     window.ppToggleDots = function(e, btn) {
         e.stopPropagation();
-        const item = btn.closest('.pp-sb-item');
-        const dropdown = item.querySelector('.pp-sb-dropdown');
-        const isOpen = dropdown.classList.contains('open');
+        var item = btn.closest('.pp-sb-item');
+        var dropdown = item.querySelector('.pp-sb-dropdown');
+        var isOpen = dropdown.classList.contains('open');
         ppCloseAllDots();
         if (!isOpen) { dropdown.classList.add('open'); item.classList.add('pp-dots-open'); }
     };
     window.ppCloseAllDots = function() {
-        document.querySelectorAll('.pp-sb-dropdown.open').forEach(d => d.classList.remove('open'));
-        document.querySelectorAll('.pp-sb-item.pp-dots-open').forEach(i => i.classList.remove('pp-dots-open'));
+        document.querySelectorAll('.pp-sb-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
+        document.querySelectorAll('.pp-sb-item.pp-dots-open').forEach(function(i) { i.classList.remove('pp-dots-open'); });
     };
-    document.addEventListener('click', e => { if (!e.target.closest('.pp-sb-item')) ppCloseAllDots(); });
+    document.addEventListener('click', function(e) { if (!e.target.closest('.pp-sb-item')) ppCloseAllDots(); });
 
     window.ppFileAction = function(action, item) {
         ppCloseAllDots();
@@ -3086,11 +3173,11 @@ function ppLdDoBulkDelete(ids) {
 
     window.ppUploadTemplate = function(templateKey) {
         // Trigger file input for template upload
-        const input = document.createElement('input');
+        var input = document.createElement('input');
         input.type = 'file';
         input.accept = getTemplateAccept(templateKey);
         input.onchange = function(e) {
-            const file = e.target.files[0];
+            var file = e.target.files[0];
             if (file) {
                 // Upload functionality removed
                 alert('Template upload is not available.');
@@ -3105,7 +3192,7 @@ function ppLdDoBulkDelete(ids) {
 
     function getTemplateAccept(templateKey) {
         // Return appropriate file types for each template
-        const acceptMap = {
+        var acceptMap = {
             'PDS': '.xlsx,.xls',
             'WES': '.xlsx,.xls',
             'SALN-1A': '.docx,.doc',
@@ -3124,7 +3211,7 @@ function ppLdDoBulkDelete(ids) {
 
     function showTemplateUploadProgress(templateKey) {
         // Simple progress indicator
-        const item = document.querySelector(`.pp-sb-item[data-name="${templateKey}"]`);
+        var item = document.querySelector('.pp-sb-item[data-name="' + (templateKey) + '"]');
         if (item) {
             item.style.opacity = '0.7';
             item.innerHTML += '<div style="position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:white;">Uploading...</div>';
@@ -3135,11 +3222,17 @@ function ppLdDoBulkDelete(ids) {
     function hideTemplateUploadProgress(item) {
         if (item) {
             item.style.opacity = '';
-            const overlay = item.querySelector('div[style*="background"]');
+            var overlay = item.querySelector('div[style*="background"]');
             if (overlay) overlay.remove();
         }
     }
-    window.ppOpenFileModal = function({ url, editor, viewer, name, sub, type, icon, bgColor }) {
+    window.ppOpenFileModal = function(opts) {
+        var url = opts.url, editor = opts.editor, viewer = opts.viewer,
+            name = opts.name, sub = opts.sub, type = opts.type,
+            icon = opts.icon, bgColor = opts.bgColor;
+        var url = opts.url, editor = opts.editor, viewer = opts.viewer,
+            name = opts.name, sub = opts.sub, type = opts.type,
+            icon = opts.icon, bgColor = opts.bgColor;
         document.getElementById('pp-fm-icon').textContent = icon;
         document.getElementById('pp-fm-icon').style.background = bgColor;
         document.getElementById('pp-fm-title').textContent = name + ' — ' + sub;
@@ -3147,18 +3240,18 @@ function ppLdDoBulkDelete(ids) {
         document.getElementById('pp-fm-dl').href   = url;
         document.getElementById('pp-fm-edit').href = editor || url;
         document.getElementById('pp-fm-edit').setAttribute('target', '_blank');
-        const frame = document.getElementById('pp-fm-frame');
-        const loading = document.getElementById('pp-fm-loading');
+        var frame = document.getElementById('pp-fm-frame');
+        var loading = document.getElementById('pp-fm-loading');
         frame.style.opacity = '0'; 
         frame.src = 'about:blank';
-        loading.innerHTML = `<div class="pp-file-modal-spinner"></div><span>Loading preview…</span>`;
+        loading.innerHTML = '<div class="pp-file-modal-spinner"></div><span>Loading preview…</span>';
         loading.style.display = 'flex';
-        const isPdf = type.toLowerCase() === 'pdf';
-        const previewUrl = viewer || (isPdf ? url : (editor || url));
+        var isPdf = type.toLowerCase() === 'pdf';
+        var previewUrl = viewer || (isPdf ? url : (editor || url));
         
         // Validate URL before setting it
         if (previewUrl && typeof previewUrl === 'string') {
-            setTimeout(() => { 
+            setTimeout(function() { 
                 try {
                     frame.src = previewUrl; 
                 } catch (e) {
@@ -3174,8 +3267,8 @@ function ppLdDoBulkDelete(ids) {
         document.body.style.overflow = 'hidden';
     };
     window.ppFrameLoaded = function() {
-        const frame = document.getElementById('pp-fm-frame');
-        const loading = document.getElementById('pp-fm-loading');
+        var frame = document.getElementById('pp-fm-frame');
+        var loading = document.getElementById('pp-fm-loading');
         if (!frame || !frame.src || frame.src === 'about:blank' || frame.src === window.location.href) return;
         try {
             loading.style.display = 'none'; 
@@ -3186,15 +3279,15 @@ function ppLdDoBulkDelete(ids) {
     };
     
     window.ppFrameError = function() {
-        const loading = document.getElementById('pp-fm-loading');
+        var loading = document.getElementById('pp-fm-loading');
         if (loading) {
-            loading.innerHTML = `<div style="text-align:center; padding:20px; color:#ef4444;"><strong>Failed to load preview</strong><br>The document could not be loaded. Please try downloading it instead.</div>`;
+            loading.innerHTML = '<div style="text-align:center; padding:20px; color:#ef4444;"><strong>Failed to load preview</strong><br>The document could not be loaded. Please try downloading it instead.</div>';
             loading.style.display = 'flex';
         }
     };
     window.ppCloseFileModal = function() {
         document.getElementById('pp-file-modal').classList.remove('active');
-        setTimeout(() => { document.getElementById('pp-fm-frame').src = ''; }, 300);
+        setTimeout(function() { document.getElementById('pp-fm-frame').src = ''; }, 300);
         if (!document.querySelector('.pp-modal-backdrop.active, #pp-upload-modal.active, #pp-file-modal.active')) {
             document.body.style.overflow = '';
         }
@@ -3290,6 +3383,845 @@ function ppLdDoBulkDelete(ids) {
 }
 </style>
 
+
+
+
+{{-- ══ SERVICE RECORDS MODAL STYLES ══ --}}
+<style>
+/* ── Backdrop ── */
+#pp-service-records-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(4,12,40,0.72);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 10200; align-items: center; justify-content: center; padding: 20px;
+}
+#pp-service-records-modal.active { display: flex; }
+
+/* ── Outer box — same dimensions as pp-upload-box ── */
+.pp-srm-box {
+    background: rgba(9,26,74,0.96);
+    backdrop-filter: blur(28px);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px; width: 100%; max-width: 860px;
+    max-height: 90vh;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: ppUpIn .26s cubic-bezier(.34,1.2,.64,1) both;
+}
+
+/* ── Header ── */
+.pp-srm-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+    flex-shrink: 0;
+}
+.pp-srm-head-icon {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    box-shadow: 0 4px 14px rgba(139,92,246,0.35);
+}
+.pp-srm-head-icon svg { display: block; }
+.pp-srm-head-title {
+    font-family: 'TrajanPro', Georgia, serif;
+    font-size: 13px; font-weight: 700;
+    color: var(--txt-primary); letter-spacing: 0.5px;
+}
+.pp-srm-head-sub { font-size: 11px; color: var(--txt-muted); font-style: italic; margin-top: 2px; }
+.pp-srm-head-badge {
+    font-size: 11px; font-weight: 700;
+    padding: 3px 11px; border-radius: 100px;
+    background: rgba(139,92,246,0.15);
+    color: #a78bfa;
+    border: 1px solid rgba(139,92,246,0.35);
+    flex-shrink: 0;
+}
+.pp-srm-close {
+    width: 30px; height: 30px; border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.07);
+    color: var(--txt-secondary); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all .13s; margin-left: auto;
+}
+.pp-srm-close:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.3); color: #fca5a5; }
+
+/* ── Three-column body: records | drop zone | file list ── */
+.pp-srm-body {
+    display: grid;
+    grid-template-columns: 220px 1fr 1fr;
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* ── LEFT panel: records list + create form ── */
+.pp-srm-left {
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    overflow: hidden;
+}
+.pp-srm-left-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    flex-shrink: 0;
+}
+.pp-srm-new-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer;
+    background: rgba(139,92,246,0.13);
+    border: 1px solid rgba(139,92,246,0.28);
+    color: #a78bfa; font-size: 12px; font-weight: 700;
+    font-family: 'HelveticaNow','Helvetica Neue',Helvetica,Arial,sans-serif;
+    transition: all .15s; width: 100%; justify-content: center;
+    flex-shrink: 0;
+}
+.pp-srm-new-btn:hover { background: rgba(139,92,246,0.22); color: #c4b5fd; transform: translateY(-1px); }
+.pp-srm-new-btn svg { display: block; }
+
+/* Inline create form */
+.pp-srm-create-form {
+    display: none; flex-direction: column; gap: 9px;
+    background: rgba(139,92,246,0.07);
+    border: 1px solid rgba(139,92,246,0.22);
+    border-radius: 10px; padding: 14px;
+    flex-shrink: 0;
+}
+.pp-srm-create-form.visible { display: flex; }
+.pp-srm-create-form-title {
+    font-size: 11px; font-weight: 700; color: #a78bfa;
+    text-transform: uppercase; letter-spacing: 0.7px;
+}
+.pp-srm-finput {
+    width: 100%; padding: 8px 11px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px; color: #fff; font-size: 12.5px;
+    outline: none; box-sizing: border-box;
+    font-family: 'HelveticaNow','Helvetica Neue',Helvetica,Arial,sans-serif;
+    transition: border-color .15s;
+}
+.pp-srm-finput:focus { border-color: rgba(139,92,246,0.55); }
+.pp-srm-ftextarea {
+    width: 100%; padding: 8px 11px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px; color: #fff; font-size: 12.5px;
+    outline: none; resize: vertical; box-sizing: border-box;
+    font-family: 'HelveticaNow','Helvetica Neue',Helvetica,Arial,sans-serif;
+    transition: border-color .15s;
+}
+.pp-srm-ftextarea:focus { border-color: rgba(139,92,246,0.55); }
+.pp-srm-flabel {
+    font-size: 11px; color: rgba(255,255,255,0.45);
+    display: block; margin-bottom: 3px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+}
+.pp-srm-form-actions {
+    display: flex; gap: 7px; justify-content: flex-end; margin-top: 2px;
+}
+.pp-srm-form-cancel {
+    padding: 6px 14px; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.60);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: all .13s;
+}
+.pp-srm-form-cancel:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.pp-srm-form-save {
+    padding: 6px 16px; border-radius: 6px; border: none;
+    background: linear-gradient(135deg,#8b5cf6,#6366f1);
+    color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 2px 10px rgba(139,92,246,0.28); transition: all .13s;
+}
+.pp-srm-form-save:disabled { opacity: 0.45; cursor: not-allowed; }
+.pp-srm-form-save:not(:disabled):hover { opacity: 0.88; transform: translateY(-1px); }
+
+/* Records list (scrollable) */
+.pp-srm-records-list {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+}
+.pp-srm-records-list::-webkit-scrollbar { width: 3px; }
+.pp-srm-records-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+
+/* Record card */
+.pp-srm-record-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 10px; padding: 10px 12px;
+    cursor: pointer; transition: all .15s;
+    position: relative;
+}
+.pp-srm-record-card:hover { background: rgba(255,255,255,0.08); border-color: rgba(139,92,246,0.30); }
+.pp-srm-record-card.active {
+    background: rgba(139,92,246,0.10);
+    border-color: rgba(139,92,246,0.45);
+    box-shadow: 0 0 0 1px rgba(139,92,246,0.25);
+}
+.pp-srm-record-top { display: flex; align-items: flex-start; gap: 8px; }
+.pp-srm-record-icon {
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg,#8b5cf6,#6366f1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; box-shadow: 0 2px 8px rgba(139,92,246,0.30);
+}
+.pp-srm-record-info { flex: 1; min-width: 0; }
+.pp-srm-record-name {
+    font-size: 13px; font-weight: 700; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    line-height: 1.3;
+}
+.pp-srm-record-meta { font-size: 11px; color: rgba(255,255,255,0.38); margin-top: 2px; }
+.pp-srm-record-actions { display: flex; gap: 5px; flex-shrink: 0; align-items: center; }
+.pp-srm-record-del {
+    width: 26px; height: 26px; border-radius: 6px;
+    border: 1px solid rgba(239,68,68,0.25);
+    background: rgba(239,68,68,0.10); color: #f87171;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all .13s; flex-shrink: 0;
+}
+.pp-srm-record-del:hover { background: rgba(239,68,68,0.22); color: #fca5a5; }
+.pp-srm-record-del svg { display: block; }
+.pp-srm-file-count-badge {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 100px;
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.45);
+    border: 1px solid rgba(255,255,255,0.12);
+    white-space: nowrap;
+}
+.pp-srm-record-card.active .pp-srm-file-count-badge {
+    background: rgba(139,92,246,0.18);
+    color: #a78bfa;
+    border-color: rgba(139,92,246,0.35);
+}
+
+/* Empty records state */
+.pp-srm-records-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex: 1; gap: 8px; color: rgba(255,255,255,0.22); text-align: center; padding: 28px 0;
+}
+.pp-srm-records-empty svg { opacity: 0.25; }
+.pp-srm-records-empty-txt { font-size: 12px; font-style: italic; }
+
+/* ── MIDDLE panel: drop zone + chip + progress ── */
+.pp-srm-mid {
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    overflow: hidden;
+}
+.pp-srm-mid-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    flex-shrink: 0;
+}
+.pp-srm-mid-context {
+    font-size: 11px; color: #c4b5fd;
+    font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-top: 1px;
+}
+
+/* ── RIGHT panel: file management for selected record ── */
+.pp-srm-right {
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow: hidden;
+}
+.pp-srm-right-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    flex-shrink: 0;
+}
+.pp-srm-right-context {
+    font-size: 12px; font-weight: 700; color: #c4b5fd;
+    font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Drop zone (compact — same design language as pp-drop-zone) */
+.pp-srm-drop-zone {
+    border: 2px dashed rgba(255,255,255,0.18);
+    border-radius: 12px; padding: 20px 14px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 7px;
+    cursor: pointer; transition: border-color .18s, background .18s;
+    background: rgba(255,255,255,0.04); text-align: center; position: relative;
+    flex-shrink: 0;
+}
+.pp-srm-drop-zone.disabled { opacity: 0.35; pointer-events: none; cursor: default; }
+.pp-srm-drop-zone:not(.disabled):hover,
+.pp-srm-drop-zone.dragover { border-color: #8b5cf6; background: rgba(139,92,246,0.06); }
+.pp-srm-drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.pp-srm-drop-icon {
+    width: 40px; height: 40px;
+    background: rgba(139,92,246,0.12);
+    border: 1px solid rgba(139,92,246,0.25);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 2px;
+}
+.pp-srm-drop-icon svg { color: #8b5cf6; }
+.pp-srm-drop-title { font-size: 12.5px; font-weight: 700; color: var(--txt-primary); }
+.pp-srm-drop-hint  { font-size: 11px; color: var(--txt-muted); font-style: italic; }
+.pp-srm-drop-no-record { font-size: 12px; color: rgba(255,255,255,0.30); font-style: italic; }
+
+/* Selected file chip (same as pp-upload-file-chip) */
+.pp-srm-file-chip {
+    display: none; align-items: center; gap: 10px;
+    background: rgba(139,92,246,0.08);
+    border: 1.5px solid rgba(139,92,246,0.25);
+    border-radius: 10px; padding: 9px 13px;
+    flex-shrink: 0;
+}
+.pp-srm-file-chip.show { display: flex; }
+.pp-srm-chip-icon { font-size: 20px; flex-shrink: 0; line-height: 1; }
+.pp-srm-chip-name {
+    font-size: 12px; font-weight: 700; color: var(--txt-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0;
+}
+.pp-srm-chip-size { font-size: 11px; color: var(--txt-muted); margin-top: 2px; }
+.pp-srm-chip-remove {
+    width: 24px; height: 24px; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08); color: var(--txt-secondary);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all .13s;
+}
+.pp-srm-chip-remove:hover { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+/* Progress bar */
+.pp-srm-progress { display: none; flex-direction: column; gap: 5px; flex-shrink: 0; }
+.pp-srm-progress.show { display: flex; }
+.pp-srm-progress-bar { height: 5px; background: rgba(255,255,255,0.10); border-radius: 99px; overflow: hidden; }
+.pp-srm-progress-fill { height: 100%; background: linear-gradient(90deg,#8b5cf6,#a78bfa); border-radius: 99px; width: 0%; transition: width .3s ease; }
+.pp-srm-progress-label { font-size: 10px; color: var(--txt-muted); text-align: right; }
+
+/* Uploaded files list */
+.pp-srm-file-list {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+}
+.pp-srm-file-list::-webkit-scrollbar { width: 3px; }
+.pp-srm-file-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+.pp-srm-file-list-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: rgba(255,255,255,0.28); flex-shrink: 0; margin-top: 2px;
+}
+
+/* File entry — same as pp-upload-file-entry */
+.pp-srm-fentry {
+    display: flex; align-items: flex-start; gap: 9px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 9px; padding: 9px 11px;
+}
+.pp-srm-fentry-icon { font-size: 18px; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+.pp-srm-fentry-info { flex: 1; min-width: 0; }
+.pp-srm-fentry-name { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-srm-fentry-meta { font-size: 10px; color: rgba(255,255,255,0.32); margin-top: 2px; }
+.pp-srm-fentry-actions { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+
+/* File empty state */
+.pp-srm-file-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex: 1; gap: 8px; color: rgba(255,255,255,0.22); text-align: center; padding: 20px 0;
+}
+.pp-srm-file-empty svg { opacity: 0.25; }
+.pp-srm-file-empty-txt { font-size: 12px; font-style: italic; }
+
+/* ── Footer ── */
+.pp-srm-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding: 14px 20px 18px;
+    border-top: 1px solid rgba(255,255,255,0.10);
+    flex-shrink: 0;
+}
+.pp-srm-upload-btn {
+    padding: 7px 20px; border-radius: 6px; border: none;
+    background: linear-gradient(135deg,#8b5cf6,#6366f1);
+    color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 2px 10px rgba(139,92,246,0.28);
+    transition: all 0.18s cubic-bezier(0.4,0,0.2,1);
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'HelveticaNow','Helvetica Neue',Helvetica,Arial,sans-serif;
+}
+.pp-srm-upload-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+.pp-srm-upload-btn:not(:disabled):hover { opacity: 0.88; transform: translateY(-1px); }
+
+/* ── Responsive ── */
+@media (max-width: 700px) {
+    .pp-srm-box { max-width: 100%; }
+    .pp-srm-body { grid-template-columns: 1fr; }
+    .pp-srm-left { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); max-height: 220px; }
+    .pp-srm-mid  { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+}
+</style>
+
+{{-- ══ SERVICE RECORDS MODAL HTML ══ --}}
+<div id="pp-service-records-modal" onclick="ppSrmBackdrop(event)">
+    <div class="pp-srm-box">
+
+        {{-- Header --}}
+        <div class="pp-srm-head">
+            <div class="pp-srm-head-icon">
+                <svg width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/></svg>
+            </div>
+            <div>
+                <div class="pp-srm-head-title">Service Records</div>
+                <div class="pp-srm-head-sub">Manage records and upload supporting files</div>
+            </div>
+            <span class="pp-srm-head-badge" id="pp-srm-count-badge">0 records</span>
+            <button class="pp-srm-close" onclick="ppCloseServiceRecordsModal()">
+                <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        {{-- Two-panel body: Drop Zone | Uploaded Files --}}
+        <div class="pp-srm-body" style="grid-template-columns:1fr 1fr;">
+
+            {{-- LEFT: Drop zone --}}
+            <div class="pp-srm-mid">
+                <div class="pp-srm-mid-label">Upload File</div>
+
+
+
+                {{-- Drop zone --}}
+                <div class="pp-srm-drop-zone" id="pp-srm-drop-zone">
+                    <input type="file" id="pp-srm-file-input" onchange="ppSrmFileChosen(this.files[0])" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
+                    <div class="pp-srm-drop-icon">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <div class="pp-srm-drop-title" id="pp-srm-drop-title">Drop file here or click to browse</div>
+                    <div class="pp-srm-drop-hint"  id="pp-srm-drop-hint">All file types accepted</div>
+                </div>
+
+                {{-- Selected file chip --}}
+                <div class="pp-srm-file-chip" id="pp-srm-file-chip">
+                    <div class="pp-srm-chip-icon" id="pp-srm-chip-icon">📄</div>
+                    <div style="flex:1;min-width:0;">
+                        <div class="pp-srm-chip-name" id="pp-srm-chip-name">—</div>
+                        <div class="pp-srm-chip-size" id="pp-srm-chip-size">—</div>
+                    </div>
+                    <button class="pp-srm-chip-remove" onclick="ppSrmRemoveFile()">
+                        <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+
+                {{-- Progress bar --}}
+                <div class="pp-srm-progress" id="pp-srm-progress">
+                    <div class="pp-srm-progress-bar"><div class="pp-srm-progress-fill" id="pp-srm-progress-fill"></div></div>
+                    <div class="pp-srm-progress-label" id="pp-srm-progress-pct">0%</div>
+                </div>
+            </div>
+
+            {{-- RIGHT: Uploaded files for selected record --}}
+            <div class="pp-srm-right">
+                <div class="pp-srm-right-label">Uploaded Files</div>
+                <div class="pp-srm-file-list" id="pp-srm-file-list">
+                    <div class="pp-srm-file-empty" id="pp-srm-file-empty">
+                        <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        <span class="pp-srm-file-empty-txt">No files uploaded yet</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>{{-- /.pp-srm-body --}}
+
+        {{-- Footer --}}
+        <div class="pp-srm-foot">
+            <button class="pp-upload-cancel" onclick="ppCloseServiceRecordsModal()">Close</button>
+            <button class="pp-srm-upload-btn" id="pp-srm-upload-btn" disabled onclick="ppSrmDoUpload()">
+                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Upload File
+            </button>
+        </div>
+
+    </div>{{-- /.pp-srm-box --}}
+</div>{{-- /#pp-service-records-modal --}}
+
+
+{{-- ══ SERVICE RECORDS MODAL — JavaScript ══ --}}
+<script>
+(function () {
+    'use strict';
+
+    /* ── API & CSRF ── */
+    var API  = @json($isAdmin ? url('admin/service-records') : url('employee/service-records'));
+    var CSRF = function () {
+        return (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    };
+
+    /* ── State ── */
+    var _selectedRecordId    = null;
+    var _selectedRecordTitle = '';
+    var _pendingFile         = null;
+    var _allRecords          = [];
+
+    /* ── Helpers ── */
+    function fmtSize(b) {
+        if (!b || b < 1024) return b + ' B';
+        if (b < 1048576)    return (b / 1024).toFixed(1) + ' KB';
+        return (b / 1048576).toFixed(2) + ' MB';
+    }
+    function ppEsc(s) {
+        return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fileIcon(mime) {
+        if (!mime) return '📄';
+        if ((mime.indexOf('pdf') !== -1))   return '📕';
+        if ((mime.indexOf('spreadsheet') !== -1) || (mime.indexOf('excel') !== -1)) return '📊';
+        if ((mime.indexOf('word') !== -1) || (mime.indexOf('document') !== -1))     return '📝';
+        if ((mime.indexOf('image') !== -1)) return '🖼️';
+        return '📄';
+    }
+    function chipIcon(name) {
+        var ext = (name || '').split('.').pop().toLowerCase();
+        if (['pdf'].indexOf(ext) !== -1)               return '📕';
+        if (['xlsx','xls'].indexOf(ext) !== -1)        return '📊';
+        if (['docx','doc'].indexOf(ext) !== -1)        return '📝';
+        if (['png','jpg','jpeg','gif','webp'].indexOf(ext) !== -1) return '🖼️';
+        return '📄';
+    }
+    function toast(msg, ok) {
+        if (typeof Modal !== 'undefined') {
+            ok ? Modal.success({ title: 'Done', message: msg })
+               : Modal.error({ title: 'Error', message: msg });
+        } else { alert(msg); }
+    }
+
+    /* ── Open / Close ── */
+    window.ppOpenServiceRecordsModal = function () {
+        document.getElementById('pp-service-records-modal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        ppSrmLoad();
+    };
+    window.ppCloseServiceRecordsModal = function () {
+        document.getElementById('pp-service-records-modal').classList.remove('active');
+        ppSrmRemoveFile();
+        _selectedRecordId = null;
+        if (!document.querySelector('.pp-modal-backdrop.active, #pp-upload-modal.active, #pp-file-modal.active, #pp-avatar-modal.active, .pp-ld-modal-backdrop.active')) {
+            document.body.style.overflow = '';
+        }
+    };
+    window.ppSrmBackdrop = function (e) {
+        if (e.target === document.getElementById('pp-service-records-modal')) ppCloseServiceRecordsModal();
+    };
+
+    /* ── Helpers: drop-zone state & file list loading indicators ── */
+    function ppSrmActivateDropZone() {
+        var dz = document.getElementById('pp-srm-drop-zone');
+        if (dz) dz.classList.remove('disabled');
+        var title = document.getElementById('pp-srm-drop-title');
+        if (title) title.textContent = 'Drop file here or click to browse';
+    }
+    function ppSrmShowFilesLoading() {
+        var list  = document.getElementById('pp-srm-file-list');
+        var empty = document.getElementById('pp-srm-file-empty');
+        if (!list) return;
+        [].slice.call(list.children).forEach(function(c){ if(c.id!=='pp-srm-file-empty') c.remove(); });
+        if (empty) empty.style.display = 'none';
+        var loader = document.createElement('div');
+        loader.id = 'pp-srm-file-loader';
+        loader.style.cssText = 'display:flex;align-items:center;justify-content:center;padding:28px 0;color:rgba(255,255,255,0.35);font-size:13px;gap:10px;';
+        loader.innerHTML = '<svg style="animation:ppSpin .7s linear infinite;" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-opacity=".25"/><path d="M21 12a9 9 0 00-9-9" stroke-linecap="round"/></svg><span>Loading files…</span>';
+        list.insertBefore(loader, empty);
+    }
+    function ppSrmRenderFilesError() {
+        var list  = document.getElementById('pp-srm-file-list');
+        var empty = document.getElementById('pp-srm-file-empty');
+        if (!list) return;
+        [].slice.call(list.children).forEach(function(c){ if(c.id!=='pp-srm-file-empty') c.remove(); });
+        if (empty) { empty.style.display = 'none'; }
+        var err = document.createElement('div');
+        err.style.cssText = 'text-align:center;padding:20px;color:#f87171;font-size:12px;';
+        err.textContent = 'Failed to load files.';
+        list.appendChild(err);
+    }
+
+    /* ── Load: fetch or auto-create a default record, then render files flat ── */
+    function ppSrmLoad() {
+        ppSrmShowFilesLoading();
+
+        fetch(API, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            _allRecords = data.records || [];
+
+            /* update header badge — show total file count */
+            var totalFiles = _allRecords.reduce(function(sum,r){ return sum+(r.file_count||0); }, 0);
+            var badge = document.getElementById('pp-srm-count-badge');
+            if (badge) badge.textContent = totalFiles + ' file' + (totalFiles !== 1 ? 's' : '');
+            var tileBadge = document.querySelector('.service-records-cell .pp-freplace-badge');
+            if (tileBadge) tileBadge.textContent = totalFiles + ' file' + (totalFiles !== 1 ? 's' : '');
+
+            if (_allRecords.length > 0) {
+                /* keep the same record selected if possible */
+                var rec = _selectedRecordId
+                    ? (_allRecords.find(function(r){ return r.id===_selectedRecordId; }) || _allRecords[0])
+                    : _allRecords[0];
+                _selectedRecordId = rec.id;
+                ppSrmActivateDropZone();
+                /* Show all files from all records in a single flat list */
+                var allFiles = _allRecords.reduce(function(arr,r){ return arr.concat(r.files||[]); }, []);
+                ppSrmRenderFiles(allFiles);
+            } else {
+                /* No records yet — silently create the default container record */
+                fetch(API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF() },
+                    body: JSON.stringify({ title: 'Service Records', description: null, date_issued: null }),
+                })
+                .then(function(r){ return r.json(); })
+                .then(function(d){
+                    _selectedRecordId = d.id || (d.record && d.record.id);
+                    ppSrmActivateDropZone();
+                    ppSrmRenderFiles([]);
+                })
+                .catch(function(){ ppSrmRenderFiles([]); });
+            }
+        })
+        .catch(ppSrmRenderFilesError);
+    }
+    window.ppSrmLoadGlobal = ppSrmLoad;
+
+    /* ── Render records list ── */
+
+    /* ── Render file list in right panel ── */
+    function ppSrmRenderFiles(files) {
+        var list  = document.getElementById('pp-srm-file-list');
+        var empty = document.getElementById('pp-srm-file-empty');
+
+        [].slice.call(list.children).forEach(function (c) {
+            if (c.id !== 'pp-srm-file-empty') c.remove();
+        });
+
+        if (!files || files.length === 0) {
+            empty.style.display = 'flex';
+            return;
+        }
+        empty.style.display = 'none';
+
+        var dlSvg    = '<svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+        var viewSvg  = '<svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+        var trashSvg = '<svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
+
+        files.forEach(function (f) {
+            var entry = document.createElement('div');
+            entry.className = 'pp-srm-fentry';
+            var meta = [f.formatted_size || fmtSize(f.size), f.created_at].filter(Boolean).join(' · ');
+
+            entry.innerHTML =
+                '<div class="pp-srm-fentry-icon">' + fileIcon(f.mime_type) + '</div>' +
+                '<div class="pp-srm-fentry-info">' +
+                    '<div class="pp-srm-fentry-name">' + ppEsc(f.original_name) + '</div>' +
+                    (meta ? '<div class="pp-srm-fentry-meta">' + ppEsc(meta) + '</div>' : '') +
+                    '<div class="pp-srm-fentry-actions">' +
+                        (f.id ? '<button class="pp-upload-file-action-btn view" data-view-id="' + f.id + '">' + viewSvg + ' View</button>' : '') +
+                        (f.id ? '<a     class="pp-upload-file-action-btn dl"   data-dl-id="'   + f.id + '" href="#">' + dlSvg + ' Download</a>' : '') +
+                        (f.id ? '<button class="pp-upload-file-action-btn del" data-del-id="'  + f.id + '">' + trashSvg + ' Delete</button>' : '') +
+                    '</div>' +
+                '</div>';
+
+            /* Wire with addEventListener so filenames with quotes/apostrophes never break JS */
+            if (f.id) {
+                var viewBtn = entry.querySelector('[data-view-id]');
+                var dlBtn   = entry.querySelector('[data-dl-id]');
+                var delBtn  = entry.querySelector('[data-del-id]');
+
+                /* View — opens in the Collabora iframe modal (same as the main upload modal) */
+                if (viewBtn) (function(file){ viewBtn.addEventListener('click', function () {
+                    var viewUrl = file.view_url || file.download_url || null;
+                    if (!viewUrl) { alert('No preview available for this file.'); return; }
+                    window.open(viewUrl, '_blank');
+                }); }(f));
+
+                /* Download — safe programmatic anchor click */
+                if (dlBtn) (function(file){ dlBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var a = document.createElement('a');
+                    a.href     = file.download_url || '#';
+                    a.download = file.original_name;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                }); }(f));
+
+                /* Delete */
+                if (delBtn) (function(id){ delBtn.addEventListener('click', function () {
+                    ppSrmDeleteFile(id);
+                }); }(f.id));
+            }
+
+            list.insertBefore(entry, empty);
+        });
+    }
+
+    /* ── File chosen via input or drop ── */
+    window.ppSrmFileChosen = function (file) {
+        if (!file) return;
+        _pendingFile = file;
+        var chip = document.getElementById('pp-srm-file-chip');
+        chip.classList.add('show');
+        document.getElementById('pp-srm-chip-icon').textContent = chipIcon(file.name);
+        document.getElementById('pp-srm-chip-name').textContent = file.name;
+        document.getElementById('pp-srm-chip-size').textContent = fmtSize(file.size);
+
+        var btn = document.getElementById('pp-srm-upload-btn');
+        if (btn) btn.disabled = false;
+    };
+
+    window.ppSrmRemoveFile = function () {
+        _pendingFile = null;
+        var chip = document.getElementById('pp-srm-file-chip');
+        if (chip) chip.classList.remove('show');
+        var input = document.getElementById('pp-srm-file-input');
+        if (input) input.value = '';
+        var btn = document.getElementById('pp-srm-upload-btn');
+        if (btn) btn.disabled = true;
+        // hide progress
+        var prog = document.getElementById('pp-srm-progress');
+        if (prog) prog.classList.remove('show');
+    };
+
+    /* ── Drag & drop on the drop zone ── */
+    (function () {
+        var dz = document.getElementById('pp-srm-drop-zone');
+        if (!dz) return;
+        dz.addEventListener('dragover', function (e) {
+            if (dz.classList.contains('disabled')) return;
+            e.preventDefault(); dz.classList.add('dragover');
+        });
+        dz.addEventListener('dragleave', function () { dz.classList.remove('dragover'); });
+        dz.addEventListener('drop', function (e) {
+            if (dz.classList.contains('disabled')) return;
+            e.preventDefault(); dz.classList.remove('dragover');
+            var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) ppSrmFileChosen(file);
+        });
+        // also handle click → file input
+        dz.addEventListener('click', function (e) {
+            if (dz.classList.contains('disabled')) return;
+            if (e.target.tagName === 'INPUT') return;
+            document.getElementById('pp-srm-file-input').click();
+        });
+    }());
+
+    /* ── Save new record ── */
+
+
+    /* ── Upload file to selected record ── */
+    window.ppSrmDoUpload = function () {
+        if (!_pendingFile) return;
+
+        var btn = document.getElementById('pp-srm-upload-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<svg style="animation:ppSpin .6s linear infinite;" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-opacity=".2"/><path d="M21 12a9 9 0 00-9-9" stroke-linecap="round"/></svg> Uploading…';
+
+        /* show progress bar */
+        var prog = document.getElementById('pp-srm-progress');
+        var fill = document.getElementById('pp-srm-progress-fill');
+        var pct  = document.getElementById('pp-srm-progress-pct');
+        prog.classList.add('show');
+
+        var fd = new FormData();
+        fd.append('file', _pendingFile);
+        fd.append('file_type', 'document');
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', API + '/' + _selectedRecordId + '/files');
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.setRequestHeader('Accept',           'application/json');
+        xhr.setRequestHeader('X-CSRF-TOKEN',     CSRF());
+
+        xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable) {
+                var p = Math.round((e.loaded / e.total) * 100);
+                fill.style.width = p + '%';
+                pct.textContent  = p + '%';
+            }
+        };
+        xhr.onload = function () {
+            prog.classList.remove('show');
+            fill.style.width = '0%';
+            btn.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload File';
+
+            try {
+                var data = JSON.parse(xhr.responseText);
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    ppSrmRemoveFile();
+                    ppSrmLoad(); // reload to refresh file list and badges
+                    toast('File uploaded successfully.', true);
+                } else {
+                    btn.disabled = false;
+                    toast(data.message || 'Upload failed.', false);
+                }
+            } catch (e) {
+                btn.disabled = false;
+                toast('Upload failed.', false);
+            }
+        };
+        xhr.onerror = function () {
+            prog.classList.remove('show');
+            btn.disabled = false;
+            btn.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload File';
+            toast('Network error. Please try again.', false);
+        };
+        xhr.send(fd);
+    };
+
+    /* ── Delete file ── */
+    window.ppSrmDeleteFile = function (fileId) {
+        if (!confirm('Delete this file? This cannot be undone.')) return;
+        fetch(API + '/files/' + fileId, {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF() },
+        })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+            if (!res.ok) throw new Error(res.d.message || 'Delete failed.');
+            ppSrmLoad();
+            if (typeof ppFetchFileListGlobal === 'function') ppFetchFileListGlobal();
+            toast('File deleted.', true);
+        })
+        .catch(function (e) { toast(e.message || 'Delete failed.', false); });
+    };
+
+    /* ── Delete record ── */
+    window.ppSrmDeleteRecord = function (recordId) {
+        if (!confirm('Delete this record and all its files? This cannot be undone.')) return;
+        fetch(API + '/' + recordId, {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF() },
+        })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+            if (!res.ok) throw new Error(res.d.message || 'Delete failed.');
+            if (_selectedRecordId === recordId) {
+                _selectedRecordId = null;
+                _selectedRecordId = null;
+            }
+            ppSrmLoad();
+            toast('Record deleted.', true);
+        })
+        .catch(function (e) { toast(e.message || 'Delete failed.', false); });
+    };
+
+    /* ppSrmOpenUpload: simplified — just open the modal */
+    window.ppSrmOpenUpload = function () { ppOpenServiceRecordsModal(); };
+
+
+}());
+</script>
+
+
+{{-- UPLOAD MODAL --}}
 <div id="pp-upload-modal" onclick="ppUploadBackdrop(event)">
     <div class="pp-upload-box">
         <div class="pp-upload-head">
@@ -3348,8 +4280,8 @@ function ppLdDoBulkDelete(ids) {
                 Upload
             </button>
         </div>
-    </div>
-</div>
+    </div>{{-- end .pp-upload-box --}}
+</div>{{-- end #pp-upload-modal --}}
 
 <script>
 function ppFmtSize(bytes) {
@@ -3397,6 +4329,9 @@ function ppFmtSize(bytes) {
             ? route('admin.profile.document.upload')
             : route('employee.profile.document.upload')
     );
+
+    /* service-records upload base — used when _key starts with 'srm_' */
+    var _srmApiBase = @json($isAdmin ? url('admin/service-records') : url('employee/service-records'));
  
     /* ── render right panel ─────────────────────────────────── */
     function ppRenderFileList(versions) {
@@ -3404,7 +4339,7 @@ function ppFmtSize(bytes) {
         var empty = document.getElementById('pp-up-empty');
  
         /* Clear all children except the empty-state placeholder */
-        Array.from(list.children).forEach(function (child) {
+        [].slice.call(list.children).forEach(function (child) {
             if (child.id !== 'pp-up-empty') child.remove();
         });
  
@@ -3418,8 +4353,8 @@ function ppFmtSize(bytes) {
         versions.forEach(function (v) {
             var ext = (v.name || '').split('.').pop().toLowerCase();
             var icon = '📄';
-            if (['xlsx', 'xls'].includes(ext)) icon = '📊';
-            else if (['docx', 'doc'].includes(ext)) icon = '📝';
+            if (['xlsx', 'xls'].indexOf(ext) !== -1) icon = '📊';
+            else if (['docx', 'doc'].indexOf(ext) !== -1) icon = '📝';
             else if (ext === 'pdf') icon = '📕';
  
             var eyeSvg = '<svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -3428,12 +4363,17 @@ function ppFmtSize(bytes) {
             var safeName = (v.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
  
             var viewBtn = v.view_url
-                ? '<button class="pp-upload-file-action-btn view" onclick="event.stopPropagation();ppViewUploadedFile(\'' + v.view_url + '\',\'' + (v.name || '').replace(/'/g, "\\'") + '\',\'' + (v.mime || '') + '\')">' + eyeSvg + ' View</button>'
+                ? '<button class="pp-upload-file-action-btn view" onclick="event.stopPropagation();ppViewUploadedFile(\'' + v.view_url + '\',\'' + safeName + '\',\'' + (v.mime || '') + '\')">' + eyeSvg + ' View</button>'
                 : '';
             var dlBtn = v.download_url
                 ? '<a class="pp-upload-file-action-btn dl" href="' + v.download_url + '" download onclick="event.stopPropagation()">' + dlSvg + ' Download</a>'
                 : '';
-            var delBtn = v.id ? '<button class="pp-upload-file-action-btn del" onclick="event.stopPropagation();ppConfirmDeleteFile(' + v.id + ',\'' + safeName + '\')">' + trashSvg + ' Delete</button>' : '';
+            /* SRM files must use the service-record delete endpoint, not the profile-document one */
+            var delBtn = v.id
+                ? (v.is_srm
+                    ? '<button class="pp-upload-file-action-btn del" onclick="event.stopPropagation();ppSrmDeleteFile(' + v.id + ')" title="Delete">' + trashSvg + ' Delete</button>'
+                    : '<button class="pp-upload-file-action-btn del" onclick="event.stopPropagation();ppConfirmDeleteFile(' + v.id + ',\'' + safeName + '\')">' + trashSvg + ' Delete</button>')
+                : '';
             var sizeStr = v.size ? ppFmtSize(parseInt(v.size, 10)) : '';
             var meta    = [sizeStr, v.created_at].filter(Boolean).join(' · ');
  
@@ -3457,7 +4397,7 @@ function ppFmtSize(bytes) {
     function ppShowFileListLoading() {
         var list  = document.getElementById('pp-up-file-list');
         var empty = document.getElementById('pp-up-empty');
-        Array.from(list.children).forEach(function (child) {
+        [].slice.call(list.children).forEach(function (child) {
             if (child.id !== 'pp-up-empty') child.remove();
         });
         empty.style.display = 'none';
@@ -3474,6 +4414,83 @@ function ppFmtSize(bytes) {
     /* ── fetch files for the current slot from the database ─── */
     function ppFetchFileList(key, onDone) {
         ppShowFileListLoading();
+
+        /* SERVICE_RECORDS tile — fetch all files across all records and display them */
+        if (key === 'SERVICE_RECORDS') {
+            fetch(_srmApiBase, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            })
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                var allFiles = [];
+                (data.records || []).forEach(function (r) {
+                    (r.files || []).forEach(function (f) {
+                        allFiles.push({
+                            id:           f.id,
+                            name:         f.original_name,
+                            size:         f.size,
+                            created_at:   f.created_at,
+                            mime:         f.mime_type,
+                            download_url: f.download_url,
+                            view_url:     f.view_url,
+                            is_srm:       true,
+                        });
+                    });
+                });
+                ppRenderFileList(allFiles);
+                if (onDone) onDone(allFiles);
+            })
+            .catch(function (err) {
+                console.error('[ppFetchFileList] SERVICE_RECORDS fetch failed:', err);
+                ppRenderFileList([]);
+                if (onDone) onDone([]);
+            });
+            return;
+        }
+
+        /* Service-record file upload (key = 'srm_{recordId}'):
+           Fetch the files for that specific record from the SR API
+           so the right panel shows what was actually uploaded.      */
+        if (key && key.indexOf('srm_') === 0) {
+            var recordId = key.slice(4); // strip 'srm_'
+            fetch(_srmApiBase + '/' + recordId + '/files', {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept':           'application/json',
+                },
+            })
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                /* Controller returns { files: [...] } */
+                var files = (data.files || []).map(function (f) {
+                    return {
+                        id:           f.id,
+                        name:         f.original_name,
+                        size:         f.size,
+                        created_at:   f.created_at,
+                        mime:         f.mime_type,
+                        download_url: f.download_url,
+                        view_url:     f.view_url,
+                        is_srm:       true,   // ← flag so ppRenderFileList uses the correct delete endpoint
+                    };
+                });
+                ppRenderFileList(files);
+                if (onDone) onDone(files);
+            })
+            .catch(function (err) {
+                console.error('[ppFetchFileList] SRM fetch failed:', err);
+                ppRenderFileList([]);
+                if (onDone) onDone([]);
+            });
+            return;
+        }
+
         var url = _filesApiBase + '/' + encodeURIComponent(key) + '/files';
         fetch(url, {
             headers: {
@@ -3500,17 +4517,29 @@ function ppFmtSize(bytes) {
         _accept = cell.dataset.accept;
         _type   = cell.dataset.type;
         _cell   = cell;
+
+        /* Expose the current-key fetch so external code (e.g. ppSrmDeleteFile)
+           can refresh the right-panel file list without knowing the key. */
+        window.ppFetchFileListGlobal = function () { ppFetchFileList(_key); };
  
         var exts = _accept.replace(/\./g, '').split(',');
         var icon = '📄';
-        if (exts.some(function (e) { return ['xlsx', 'xls'].includes(e); })) icon = '📊';
-        else if (exts.some(function (e) { return ['docx', 'doc'].includes(e); })) icon = '📝';
-        else if (exts.includes('pdf')) icon = '📕';
- 
+        if (_key === 'SERVICE_RECORDS') {
+            icon = '🗂️';
+        } else if (exts.some(function (e) { return ['xlsx', 'xls'].indexOf(e) !== -1; })) {
+            icon = '📊';
+        } else if (exts.some(function (e) { return ['docx', 'doc'].indexOf(e) !== -1; })) {
+            icon = '📝';
+        } else if ((exts.indexOf('pdf') !== -1)) {
+            icon = '📕';
+        }
+
         document.getElementById('pp-up-icon').textContent  = icon;
         document.getElementById('pp-up-title').textContent = 'Upload — ' + cell.dataset.label;
         document.getElementById('pp-up-sub').textContent   = cell.dataset.sub;
-        document.getElementById('pp-up-hint').textContent  = 'Accepted: ' + _accept.replace(/\./g, '').toUpperCase().split(',').join(', ');
+        document.getElementById('pp-up-hint').textContent  = _key === 'SERVICE_RECORDS'
+            ? 'Accepted: PDF, DOCX, XLSX, PNG, JPG and more'
+            : 'Accepted: ' + _accept.replace(/\./g, '').toUpperCase().split(',').join(', ');
         document.getElementById('pp-up-input').setAttribute('accept', _accept);
  
         ppResetUploadState();
@@ -3526,6 +4555,7 @@ function ppFmtSize(bytes) {
     window.ppCloseUpload = function () {
         document.getElementById('pp-upload-modal').classList.remove('active');
         ppResetUploadState();
+        window.ppFetchFileListGlobal = null; // clear the global reference
         if (!document.querySelector('.pp-modal-backdrop.active, #pp-file-modal.active, #pp-avatar-modal.active')) {
             document.body.style.overflow = '';
         }
@@ -3557,8 +4587,8 @@ function ppFmtSize(bytes) {
  
         var ext      = file.name.split('.').pop().toLowerCase();
         var chipIcon = '📄';
-        if (['xlsx', 'xls'].includes(ext)) chipIcon = '📊';
-        if (['docx', 'doc'].includes(ext)) chipIcon = '📝';
+        if (['xlsx', 'xls'].indexOf(ext) !== -1) chipIcon = '📊';
+        if (['docx', 'doc'].indexOf(ext) !== -1) chipIcon = '📝';
         if (ext === 'pdf') chipIcon = '📕';
  
         document.getElementById('pp-up-chip-icon').textContent = chipIcon;
@@ -3570,7 +4600,7 @@ function ppFmtSize(bytes) {
  
         if (_accept !== '*') {
             var allowed = _accept.replace(/\./g, '').toLowerCase().split(',');
-            if (!allowed.includes(ext)) {
+            if (!(allowed.indexOf(ext) !== -1)) {
                 validateEl.className = 'pp-upload-validate show err';
                 validateEl.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>&nbsp;Wrong file type — requires <strong>' + _type + '</strong>, got <strong>' + ext.toUpperCase() + '</strong>.';
                 _valid = false;
@@ -3596,17 +4626,121 @@ function ppFmtSize(bytes) {
     /* ── perform upload ─────────────────────────────────────── */
     window.ppDoUpload = function () {
         if (!_file || !_valid) return;
- 
+
+        /* Detect whether this is a service-record file upload */
+        var isSrm        = _key && _key.indexOf('srm_') === 0;
+        var isSrmTile    = _key === 'SERVICE_RECORDS';
+        var postUrl      = _uploadUrl;
+
         var fd = new FormData();
         fd.append('_token', (document.querySelector('meta[name="csrf-token"]') || {}).content || '');
-        fd.append('document',     _file);
-        fd.append('document_key', _key);
- 
+
+        /* DOM refs — declared here so every branch below can use them */
         var progressWrap = document.getElementById('pp-up-progress');
         var fill         = document.getElementById('pp-up-fill');
         var pct          = document.getElementById('pp-up-pct');
         var submitBtn    = document.getElementById('pp-up-submit');
         var validateEl   = document.getElementById('pp-up-validate');
+
+        if (isSrmTile) {
+            /* Tile click — no existing record ID.
+               Step 1: create a service record using the filename as title.
+               Step 2: upload the file to the new record.                  */
+            var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+            progressWrap.classList.add('show');
+            submitBtn.disabled = true;
+            fill.style.width   = '10%';
+            pct.textContent    = 'Creating record…';
+
+            fetch(_srmApiBase, {
+                method:  'POST',
+                headers: {
+                    'Content-Type':     'application/json',
+                    'Accept':           'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN':     csrf,
+                },
+                body: JSON.stringify({
+                    title:       _file.name.replace(/\.[^.]+$/, ''), // filename without ext
+                    description: null,
+                    date_issued: null,
+                }),
+            })
+            .then(function (r) {
+                if (!r.ok) return r.json().then(function (e) { throw new Error(e.message || 'Could not create record.'); });
+                return r.json();
+            })
+            .then(function (res) {
+                fill.style.width = '40%';
+                pct.textContent  = 'Uploading file…';
+
+                var fileFd = new FormData();
+                fileFd.append('_token', csrf);
+                fileFd.append('file', _file);
+
+                return fetch(_srmApiBase + '/' + res.id + '/files', {
+                    method:  'POST',
+                    headers: {
+                        'Accept':           'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN':     csrf,
+                    },
+                    body: fileFd,
+                });
+            })
+            .then(function (r) {
+                if (!r.ok) return r.json().then(function (e) { throw new Error(e.message || 'Upload failed.'); });
+                return r.json();
+            })
+            .then(function () {
+                fill.style.width = '100%';
+                pct.textContent  = '100%';
+                validateEl.className = 'pp-upload-validate show ok';
+                validateEl.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>&nbsp;Service record created and file uploaded!';
+
+                if (_cell) {
+                    _cell.dataset.done = '1';
+                    _cell.classList.add('is-done');
+                    var wrap = _cell.querySelector('.pp-ficon-wrap');
+                    if (wrap && !wrap.querySelector('.pp-fcheck')) {
+                        var chk = document.createElement('div');
+                        chk.className = 'pp-fcheck';
+                        chk.innerHTML = '<svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+                        wrap.appendChild(chk);
+                    }
+                    var fnameRow = _cell.querySelector('.pp-fname-row');
+                    var chev     = fnameRow && fnameRow.querySelector('.pp-fchev');
+                    if (chev) {
+                        var badge = document.createElement('span');
+                        badge.className   = 'pp-freplace-badge';
+                        badge.textContent = 'Records';
+                        chev.replaceWith(badge);
+                    }
+                }
+
+                if (typeof window.ppSrmLoadGlobal === 'function') window.ppSrmLoadGlobal();
+                setTimeout(function () { ppResetUploadState(); }, 900);
+            })
+            .catch(function (e) {
+                fill.style.width = '0%';
+                validateEl.className = 'pp-upload-validate show err';
+                validateEl.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>&nbsp;' + (e.message || 'Upload failed.');
+                submitBtn.disabled = false;
+            });
+            return; // skip the XHR block below
+        }
+
+        if (isSrm) {
+            /* ServiceRecordController::uploadFile expects the field 'file',
+               posted to  /service-records/{recordId}/files              */
+            var recordId = _key.slice(4);            // strip the leading 'srm_'
+            postUrl = _srmApiBase + '/' + recordId + '/files';
+            fd.append('file', _file);
+        } else {
+            fd.append('document',     _file);
+            fd.append('document_key', _key);
+        }
  
         progressWrap.classList.add('show');
         submitBtn.disabled = true;
@@ -3673,7 +4807,12 @@ function ppFmtSize(bytes) {
                  * reflects the database and not just the in-memory state.
                  */
                 ppFetchFileList(_key);
- 
+
+                /* If this was a service-record upload, reload the SR modal list */
+                if (isSrm && typeof window.ppSrmLoadGlobal === 'function') {
+                    window.ppSrmLoadGlobal();
+                }
+
                 setTimeout(function () { ppResetUploadState(); }, 900);
  
             } else {
@@ -3691,7 +4830,7 @@ function ppFmtSize(bytes) {
             submitBtn.disabled = false;
         });
  
-        xhr.open('POST', _uploadUrl);
+        xhr.open('POST', postUrl);
         xhr.send(fd);
     };
 
@@ -4002,7 +5141,7 @@ window.ppViewUploadedFile = function (url, name, mime) {
         var validateEl = document.getElementById('pp-av-validate');
         var maxSize = 10 * 1024 * 1024; // 10MB
 
-        if (!allowed.includes(file.type)) {
+        if (!(allowed.indexOf(file.type) !== -1)) {
             validateEl.className = 'pp-avatar-validate show err';
             validateEl.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>&nbsp;Only JPG, PNG or WEBP images are allowed.';
             _valid = false;
@@ -4040,7 +5179,7 @@ window.ppViewUploadedFile = function (url, name, mime) {
         if (!_file || !_valid) return;
 
         var fd = new FormData();
-        fd.append('_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
+        fd.append('_token', (document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : '') || '');
         fd.append('_method', 'PUT');
         fd.append('profile_image', _file);
 
@@ -4092,7 +5231,7 @@ window.ppViewUploadedFile = function (url, name, mime) {
                 setTimeout(function () { ppCloseAvatarModal(); }, 900);
             } else {
                 var msg = 'Upload failed. Please try again.';
-                try { msg = JSON.parse(xhr.responseText)?.message || msg; } catch(e) {}
+                try { msg = (function(){ var _p; try { _p = JSON.parse(xhr.responseText); } catch(e){} return (_p && _p.message) ? _p.message : msg; }()); } catch(e) {}
                 validateEl.className = 'pp-avatar-validate show err';
                 validateEl.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>&nbsp;' + msg;
                 submitBtn.disabled = false;
@@ -4436,4 +5575,7 @@ window.ppViewUploadedFile = function (url, name, mime) {
         </div>
     </div>
 </div>
+
+
+
 @endsection

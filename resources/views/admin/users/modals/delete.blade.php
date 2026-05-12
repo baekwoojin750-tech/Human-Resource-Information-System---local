@@ -1,4 +1,4 @@
-{{-- ── modals/delete.blade.php ──────────────────────────────────────
+﻿{{-- ── modals/delete.blade.php ──────────────────────────────────────
      Triggered by: confirmDelete(id, name)
      Submits to:   DELETE /admin/users/{id}  (admin.users.destroy)
      The form action is set dynamically in JS.

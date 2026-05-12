@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\EmployeeDocument;
 use App\Models\LearningDevelopment;
 use App\Models\UserTemplate;
+use App\Models\ServiceRecord;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -179,7 +180,7 @@ class ProfileController extends Controller
                     : route('employee.profile.document.download', ['type' => $doc->document_type]),
                 'view_url'     => $isAdminUser
                     ? route('admin.profile.document.collabora-view',    ['type' => $doc->document_type])
-                    : route('employee.profile.document.view.by-id',     ['id' => $doc->id]),
+                    : route('employee.profile.document.collabora-view', ['type' => $doc->document_type]),
             ])->values()->toArray()
         )->all();  // ← all() preserves string keys; toArray() can drop them
 
@@ -201,6 +202,22 @@ class ProfileController extends Controller
         $uploadedDocs = $uploadedKeys->count();
         $missingDocs  = $totalDocs - $uploadedDocs;
 
+        // Fetch service records for the user
+        $serviceRecords = $user->serviceRecords()
+            ->where('status', 'active')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn(ServiceRecord $record) => [
+                'id'           => $record->id,
+                'title'        => $record->title,
+                'description'  => $record->description,
+                'date_issued'  => $record->date_issued?->format('M d, Y') ?? '',
+                'file_count'   => $record->files()->count(),
+                'total_size'   => $record->formatted_total_size,
+                'created_at'   => $record->created_at->format('M d, Y'),
+            ])
+            ->toArray();
+
         return compact(
             'allFiles',
             'existingDocs',
@@ -210,6 +227,7 @@ class ProfileController extends Controller
             'totalDocs',
             'uploadedDocs',
             'missingDocs',
+            'serviceRecords',
         );
     }
 
@@ -588,8 +606,8 @@ public function getDocumentFilesAdmin(string $key)
             'mime'         => $doc->mime_type,
             'created_at'   => $doc->created_at?->format('M d, Y h:i A') ?? '',
             'id'           => $doc->id,
-            'download_url' => route('admin.profile.document.download.by-id', ['id' => $doc->id]),
-            'view_url'     => route('admin.profile.document.view.by-id',     ['id' => $doc->id]),
+            'download_url' => route('admin.profile.document.download',       ['type' => $doc->document_type]),
+            'view_url'     => route('admin.profile.document.collabora-view', ['type' => $doc->document_type]),
         ])
         ->values()
         ->toArray();

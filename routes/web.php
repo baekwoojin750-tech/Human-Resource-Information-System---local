@@ -6,6 +6,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserTemplateController;
 use App\Http\Controllers\CollaboraController;
 use App\Http\Controllers\WopiController;
+use App\Http\Controllers\ServiceRecordController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\FileManagementController as AdminFileController;
 use App\Http\Controllers\Admin\ActivityLogController;
@@ -81,7 +82,7 @@ Route::prefix('admin')
         Route::get('/learning-development/export', [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'export'])
             ->name('learning-development.export');
 
-        // ↓↓ ADDED: bulk-delete must be before the {learningDevelopment} wildcard routes ↓↓
+        // ↓↓ bulk-delete must be before the {learningDevelopment} wildcard routes ↓↓
         Route::post('/learning-development/bulk-delete', [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'bulkDestroy'])
             ->name('learning-development.bulk-destroy');
 
@@ -91,6 +92,18 @@ Route::prefix('admin')
             ->name('learning-development.update');
         Route::delete('/learning-development/{learningDevelopment}', [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'destroy'])
             ->name('learning-development.destroy');
+
+        // ── Service Records (Admin) ───────────────────────────────────────────
+        // IMPORTANT: static-segment routes (files/{fileId}) must come BEFORE
+        // the wildcard {recordId} route so Laravel doesn't swallow "files" as an ID.
+        Route::get('/service-records',                         [ServiceRecordController::class, 'getUserServiceRecords'])->name('service-records.index');
+        Route::post('/service-records',                        [ServiceRecordController::class, 'store'])               ->name('service-records.store');
+        Route::get('/service-records/files/{fileId}/download', [ServiceRecordController::class, 'downloadFile'])        ->name('service-records.files.download');
+        Route::get('/service-records/files/{fileId}/view',     [ServiceRecordController::class, 'viewFile'])            ->name('service-records.files.view');
+        Route::delete('/service-records/files/{fileId}',       [ServiceRecordController::class, 'deleteFile'])          ->name('service-records.files.delete');
+        Route::get('/service-records/{recordId}/files',        [ServiceRecordController::class, 'getRecordFiles'])      ->name('service-records.record.files');
+        Route::post('/service-records/{recordId}/files',       [ServiceRecordController::class, 'uploadFile'])          ->name('service-records.files.upload');
+        Route::delete('/service-records/{recordId}',           [ServiceRecordController::class, 'delete'])              ->name('service-records.delete');
     });
 
 // ── Employee Routes ───────────────────────────────────────────────────────────
@@ -125,7 +138,6 @@ Route::prefix('employee')
         Route::post('/files/{id}/rename',   [EmployeeFileController::class, 'rename'])        ->name('files.rename');
         Route::post('/files/{id}/copy',     [EmployeeFileController::class, 'copy'])          ->name('files.copy');
 
-
         Route::get('/archived',               [EmployeeArchivedController::class, 'archiveIndex'])   ->name('archived.index');
         Route::post('/archived/{id}/restore', [EmployeeArchivedController::class, 'restore'])        ->name('archived.restore');
         Route::delete('/archived/{id}',       [EmployeeArchivedController::class, 'archiveDestroy']) ->name('archived.destroy');
@@ -136,7 +148,7 @@ Route::prefix('employee')
         Route::post('/learning-development', [App\Http\Controllers\Employee\LearningDevelopmentController::class, 'store'])
             ->name('learning-development.store');
 
-        // ↓↓ ADDED: bulk-delete must be before the {learningDevelopment} wildcard routes ↓↓
+        // ↓↓ bulk-delete must be before the {learningDevelopment} wildcard routes ↓↓
         Route::post('/learning-development/bulk-delete', [App\Http\Controllers\Employee\LearningDevelopmentController::class, 'bulkDestroy'])
             ->name('learning-development.bulk-destroy');
 
@@ -144,6 +156,18 @@ Route::prefix('employee')
             ->name('learning-development.update');
         Route::delete('/learning-development/{learningDevelopment}', [App\Http\Controllers\Employee\LearningDevelopmentController::class, 'destroy'])
             ->name('learning-development.destroy');
+
+        // ── Service Records (Employee) ────────────────────────────────────────
+        // IMPORTANT: static-segment routes (files/{fileId}) must come BEFORE
+        // the wildcard {recordId} route so Laravel doesn't swallow "files" as an ID.
+        Route::get('/service-records',                         [ServiceRecordController::class, 'getUserServiceRecords'])->name('service-records.index');
+        Route::post('/service-records',                        [ServiceRecordController::class, 'store'])               ->name('service-records.store');
+        Route::get('/service-records/files/{fileId}/download', [ServiceRecordController::class, 'downloadFile'])        ->name('service-records.files.download');
+        Route::get('/service-records/files/{fileId}/view',     [ServiceRecordController::class, 'viewFile'])            ->name('service-records.files.view');
+        Route::delete('/service-records/files/{fileId}',       [ServiceRecordController::class, 'deleteFile'])          ->name('service-records.files.delete');
+        Route::get('/service-records/{recordId}/files',        [ServiceRecordController::class, 'getRecordFiles'])      ->name('service-records.record.files');
+        Route::post('/service-records/{recordId}/files',       [ServiceRecordController::class, 'uploadFile'])          ->name('service-records.files.upload');
+        Route::delete('/service-records/{recordId}',           [ServiceRecordController::class, 'delete'])              ->name('service-records.delete');
     });
 
 // ── Collabora Document Editor Routes ──────────────────────────────────────────

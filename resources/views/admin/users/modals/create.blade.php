@@ -1,7 +1,7 @@
-﻿{{-- â”€â”€ modals/create.blade.php â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+ï»¿{{-- Ã¢â€â‚¬Ã¢â€â‚¬ modals/create.blade.php Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
      Triggered by: openModal('createModal')
      Submits to:   POST /admin/users  (admin.users.store)
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
+Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ --}}
 
 @include('admin.users.modals._modal-styles')
 
@@ -78,7 +78,7 @@
                     <div class="um-form-group">
                         <label class="um-form-label" for="c-gender">Gender</label>
                         <select class="um-form-select" id="c-gender" name="gender">
-                            <option value="">â€” select â€”</option>
+                            <option value="">— select —</option>
                             <option value="male"   {{ old('gender')==='male'   ? 'selected' : '' }}>Male</option>
                             <option value="female" {{ old('gender')==='female' ? 'selected' : '' }}>Female</option>
                             <option value="other"  {{ old('gender')==='other'  ? 'selected' : '' }}>Other</option>
@@ -89,7 +89,7 @@
                         <label class="um-form-label" for="c-dept">Department</label>
                         <select class="um-form-select" id="c-dept" name="department_id"
                                 onchange="filterCreatePositions(this.value)">
-                            <option value="">â€” select â€”</option>
+                            <option value="">— select —</option>
                             @foreach($departments as $dept)
                                 <option value="{{ $dept->id }}" {{ old('department_id')==$dept->id ? 'selected' : '' }}>
                                     {{ $dept->name }}
@@ -124,7 +124,7 @@
 
                 </div>
 
-                {{-- Section: Work Details â€” always visible for both admin and employee --}}
+                {{-- Section: Work Details Ã¢â‚¬â€ always visible for both admin and employee --}}
                 <div class="um-modal-section">
                     <p class="um-modal-section-label">Work Details</p>
                     <div class="um-form-grid">
@@ -132,14 +132,14 @@
                         <div class="um-form-group" style="grid-column: span 2;">
                             <label class="um-form-label" for="c-position">Position</label>
                             <select class="um-form-input" id="c-position" name="position">
-                                <option value="">â€” select department first â€”</option>
+                                <option value="">— select department first —</option>
                             </select>
                         </div>
 
                         <div class="um-form-group">
                             <label class="um-form-label" for="c-emp-status">Employment Status</label>
                             <select class="um-form-select" id="c-emp-status" name="employment_status">
-                                <option value="">â€” select â€”</option>
+                                <option value="">— select —</option>
                                 <option value="Permanent"   {{ old('employment_status') === 'Permanent'   ? 'selected' : '' }}>Permanent</option>
                                 <option value="Contractual" {{ old('employment_status') === 'Contractual' ? 'selected' : '' }}>Contractual</option>
                                 <option value="COSW"        {{ old('employment_status') === 'COSW'        ? 'selected' : '' }}>COSW</option>
@@ -165,7 +165,7 @@
                         <div class="um-form-group">
                             <label class="um-form-label" for="c-tshirt">T-Shirt Size</label>
                             <select class="um-form-select" id="c-tshirt" name="tshirt_size">
-                                <option value="">â€” select â€”</option>
+                                <option value="">— select —</option>
                                 @foreach(['XS','S','M','L','XL','2XL','3XL'] as $size)
                                     <option value="{{ $size }}" {{ old('tshirt_size') === $size ? 'selected' : '' }}>{{ $size }}</option>
                                 @endforeach
@@ -223,11 +223,11 @@ function filterCreatePositions(deptId) {
     sel.innerHTML = '';
 
     if (!deptId || !createPositions[deptId]) {
-        sel.innerHTML = '<option value="">â€” select department first â€”</option>';
+        sel.innerHTML = '<option value="">— select department first —</option>';
         return;
     }
 
-    sel.innerHTML = '<option value="">â€” select position â€”</option>';
+    sel.innerHTML = '<option value="">— select position —</option>';
     (createPositions[deptId] || []).forEach(name => {
         const opt = document.createElement('option');
         opt.value = name;
@@ -247,3 +247,4 @@ document.addEventListener('DOMContentLoaded', () => {
     if (deptSel.value) filterCreatePositions(deptSel.value);
 });
 </script>
+

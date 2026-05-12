@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Models\LearningDevelopment;
+use App\Models\ServiceRecord;
 
 class Admin extends Authenticatable
 {
@@ -71,4 +72,10 @@ class Admin extends Authenticatable
         return $this->hasMany(LearningDevelopment::class, 'user_id')
                     ->where('user_type', 'admin');
     }
+
+    public function serviceRecords(): \Illuminate\Database\Eloquent\Relations\MorphMany
+{
+    return $this->morphMany(\App\Models\ServiceRecord::class, 'recordable');
+}
+
 }
