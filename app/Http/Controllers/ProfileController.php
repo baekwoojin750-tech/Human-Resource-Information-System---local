@@ -157,8 +157,8 @@ class ProfileController extends Controller
         }
         unset($slot);
 
-        // ── KEY FIX: use ->groupBy('document_type') and ->all() to preserve
-        //             string keys ('PDS', 'WES', …) through the map operation.
+        // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ KEY FIX: use ->groupBy('document_type') and ->all() to preserve
+        //             string keys ('PDS', 'WES', ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦) through the map operation.
         $uploaded = EmployeeDocument::where('employee_id', $storedId)
             ->whereNotNull('file_path')
             ->where('file_path', '!=', '')
@@ -182,7 +182,7 @@ class ProfileController extends Controller
                     ? route('admin.profile.document.collabora-view',    ['type' => $doc->document_type])
                     : route('employee.profile.document.collabora-view', ['type' => $doc->document_type]),
             ])->values()->toArray()
-        )->all();  // ← all() preserves string keys; toArray() can drop them
+        )->all();  // ÃƒÂ¢Ã¢â‚¬Â Ã‚Â all() preserves string keys; toArray() can drop them
 
         $allFiles = collect(EmployeeDocument::allowedKeys())
             ->map(fn(string $key) => array_merge(
@@ -198,8 +198,8 @@ class ProfileController extends Controller
             ])
             ->toArray();
 
-        $totalDocs    = count($allFiles);
-        $uploadedDocs = $uploadedKeys->count();
+        $totalDocs = count($allFiles) + 1; // +1 for Service Records
+        $uploadedDocs = $uploadedKeys->count() + ($user->serviceRecords()->where('status', 'active')->exists() ? 1 : 0); // +1 if Service Records slot is filled
         $missingDocs  = $totalDocs - $uploadedDocs;
 
         // Fetch service records for the user
@@ -232,7 +232,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // PROFILE UPDATE — ADMIN
+    // PROFILE UPDATE ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ADMIN
     // =========================================================================
 
     public function updateAdmin(Request $request)
@@ -269,7 +269,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // PROFILE UPDATE — EMPLOYEE
+    // PROFILE UPDATE ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â EMPLOYEE
     // =========================================================================
 
     public function updateEmployee(Request $request)
@@ -306,7 +306,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT UPLOAD — EMPLOYEE
+    // DOCUMENT UPLOAD ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â EMPLOYEE
     // =========================================================================
 
     public function uploadDocument(Request $request)
@@ -327,6 +327,10 @@ class ProfileController extends Controller
 
             if (!in_array($key, EmployeeDocument::allowedKeys(), true)) {
                 return response()->json(['message' => "Invalid document key: {$key}"], 422);
+            }
+
+            if ($key === 'ELC') {
+                return response()->json(['message' => 'ELC documents are view-only from the profile page.'], 403);
             }
 
             $uploaded = $request->file('document');
@@ -360,7 +364,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT UPLOAD — ADMIN
+    // DOCUMENT UPLOAD ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ADMIN
     // =========================================================================
 
     public function uploadDocumentAdmin(Request $request)
@@ -381,6 +385,10 @@ class ProfileController extends Controller
 
             if (!in_array($key, EmployeeDocument::allowedKeys(), true)) {
                 return response()->json(['message' => "Invalid document key: {$key}"], 422);
+            }
+
+            if ($key === 'ELC') {
+                return response()->json(['message' => 'ELC documents are view-only from the profile page.'], 403);
             }
 
             $uploaded = $request->file('document');
@@ -415,7 +423,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT VIEW VIA COLLABORA — EMPLOYEE
+    // DOCUMENT VIEW VIA COLLABORA ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â EMPLOYEE
     // =========================================================================
 
     public function viewDocumentCollabora(string $type)
@@ -448,7 +456,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT VIEW VIA COLLABORA — ADMIN
+    // DOCUMENT VIEW VIA COLLABORA ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ADMIN
     // =========================================================================
 
     public function viewDocumentCollaboraAdmin(string $type)
@@ -481,7 +489,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT DOWNLOAD — EMPLOYEE
+    // DOCUMENT DOWNLOAD ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â EMPLOYEE
     // =========================================================================
 
     public function downloadDocument(string $type)
@@ -501,7 +509,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT DOWNLOAD — ADMIN
+    // DOCUMENT DOWNLOAD ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ADMIN
     // =========================================================================
 
     public function downloadDocumentAdmin(string $type)
@@ -521,7 +529,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT VIEW (inline stream) — EMPLOYEE
+    // DOCUMENT VIEW (inline stream) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â EMPLOYEE
     // =========================================================================
 
     public function viewDocument(string $type)
@@ -537,7 +545,7 @@ class ProfileController extends Controller
     }
 
     // =========================================================================
-    // DOCUMENT VIEW (inline stream) — ADMIN
+    // DOCUMENT VIEW (inline stream) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ADMIN
     // =========================================================================
 
     public function viewDocumentAdmin(string $type)
@@ -576,44 +584,91 @@ class ProfileController extends Controller
     }
 
 // =========================================================================
-// LIST UPLOADED FILES FOR A SLOT — ADMIN
+// LIST UPLOADED FILES FOR A SLOT ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ADMIN
 // =========================================================================
 
-public function getDocumentFilesAdmin(string $key)
-{
-    $admin = Auth::guard('admin')->user();
+    // =========================================================================
+    // LIST UPLOADED FILES FOR A SLOT - ADMIN
+    // =========================================================================
 
-    if (!$admin) {
-        return response()->json(['message' => 'Unauthenticated.'], 401);
+    public function getDocumentFilesAdmin(string $key)
+    {
+        $admin = Auth::guard('admin')->user();
+
+        if (!$admin) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        $key      = strtoupper(trim($key));
+        $storedId = $this->adminStoredId($admin->id);
+
+        if (!in_array($key, EmployeeDocument::allowedKeys(), true)) {
+            return response()->json(['message' => "Invalid document key: {$key}"], 422);
+        }
+
+        $docs = EmployeeDocument::where('employee_id', $storedId)
+            ->where('document_type', $key)
+            ->whereNotNull('file_path')
+            ->where('file_path', '!=', '')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn(EmployeeDocument $doc) => [
+                'name'         => $doc->original_name,
+                'size'         => $doc->size,
+                'mime'         => $doc->mime_type,
+                'created_at'   => $doc->created_at?->format('M d, Y h:i A') ?? '',
+                'id'           => $doc->id,
+                'download_url' => route('admin.profile.document.download',
+                                    ['type' => $doc->document_type]),
+                'view_url'     => route('admin.profile.document.collabora-view',
+                                    ['type' => $doc->document_type]),
+            ])
+            ->values()
+            ->toArray();
+
+        return response()->json($docs);
     }
 
-    $key      = strtoupper(trim($key));
-    $storedId = $this->adminStoredId($admin->id);
+    // =========================================================================
+    // LIST UPLOADED FILES FOR A SLOT - EMPLOYEE
+    // =========================================================================
 
-    if (!in_array($key, EmployeeDocument::allowedKeys(), true)) {
-        return response()->json(['message' => "Invalid document key: {$key}"], 422);
+    public function getDocumentFiles(string $key)
+    {
+        $employee = Auth::guard('employee')->user();
+
+        if (!$employee) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        $key = strtoupper(trim($key));
+
+        if (!in_array($key, EmployeeDocument::allowedKeys(), true)) {
+            return response()->json(['message' => "Invalid document key: {$key}"], 422);
+        }
+
+        $docs = EmployeeDocument::where('employee_id', $employee->id)
+            ->where('document_type', $key)
+            ->whereNotNull('file_path')
+            ->where('file_path', '!=', '')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn(EmployeeDocument $doc) => [
+                'name'         => $doc->original_name,
+                'size'         => $doc->size,
+                'mime'         => $doc->mime_type,
+                'created_at'   => $doc->created_at?->format('M d, Y h:i A') ?? '',
+                'id'           => $doc->id,
+                'download_url' => route('employee.profile.document.download',
+                                    ['type' => $doc->document_type]),
+                'view_url'     => route('employee.profile.document.collabora-view',
+                                    ['type' => $doc->document_type]),
+            ])
+            ->values()
+            ->toArray();
+
+        return response()->json($docs);
     }
-
-    $docs = EmployeeDocument::where('employee_id', $storedId)
-        ->where('document_type', $key)
-        ->whereNotNull('file_path')
-        ->where('file_path', '!=', '')
-        ->orderByDesc('created_at')
-        ->get()
-        ->map(fn(EmployeeDocument $doc) => [
-            'name'         => $doc->original_name,
-            'size'         => $doc->size,
-            'mime'         => $doc->mime_type,
-            'created_at'   => $doc->created_at?->format('M d, Y h:i A') ?? '',
-            'id'           => $doc->id,
-            'download_url' => route('admin.profile.document.download',       ['type' => $doc->document_type]),
-            'view_url'     => route('admin.profile.document.collabora-view', ['type' => $doc->document_type]),
-        ])
-        ->values()
-        ->toArray();
-
-    return response()->json($docs);
-}
 
     public function downloadDocumentById(int $id)
     {
@@ -730,6 +785,7 @@ public function getDocumentFilesAdmin(string $key)
         if (!$employee) return response()->json(['message' => 'Unauthenticated.'], 401);
         $doc = EmployeeDocument::where('id', $id)->where('employee_id', $employee->id)->first();
         if (!$doc) return response()->json(['message' => 'Document not found.'], 404);
+        if ($doc->document_type === 'ELC') return response()->json(['message' => 'ELC documents are view-only from the profile page.'], 403);
         Storage::disk('local')->delete($doc->file_path);
         $doc->delete();
         return response()->json(['message' => 'Document deleted.', 'id' => $id]);
@@ -741,8 +797,40 @@ public function getDocumentFilesAdmin(string $key)
         if (!$admin) return response()->json(['message' => 'Unauthenticated.'], 401);
         $doc = EmployeeDocument::where('id', $id)->where('employee_id', $this->adminStoredId($admin->id))->first();
         if (!$doc) return response()->json(['message' => 'Document not found.'], 404);
+        if ($doc->document_type === 'ELC') return response()->json(['message' => 'ELC documents are view-only from the profile page.'], 403);
         Storage::disk('local')->delete($doc->file_path);
         $doc->delete();
         return response()->json(['message' => 'Document deleted.', 'id' => $id]);
+    }
+    // =========================================================================
+    // DOCUMENT DELETE Ã¢â‚¬â€ EMPLOYEE
+    // =========================================================================
+    public function deleteDocument(string $type)
+    {
+        $employee = Auth::guard('employee')->user();
+        if (!$employee) return response()->json(['message' => 'Unauthenticated.'], 401);
+        $doc = EmployeeDocument::where('employee_id', $employee->id)
+            ->where('document_type', strtoupper($type))
+            ->firstOrFail();
+        if ($doc->document_type === 'ELC') return response()->json(['message' => 'ELC documents are view-only from the profile page.'], 403);
+        Storage::disk('local')->delete($doc->file_path);
+        $doc->delete();
+        return response()->json(['message' => 'Document deleted.', 'type' => $type]);
+    }
+
+    // =========================================================================
+    // DOCUMENT DELETE Ã¢â‚¬â€ ADMIN
+    // =========================================================================
+    public function deleteDocumentAdmin(string $type)
+    {
+        $admin = Auth::guard('admin')->user();
+        if (!$admin) return response()->json(['message' => 'Unauthenticated.'], 401);
+        $doc = EmployeeDocument::where('employee_id', $this->adminStoredId($admin->id))
+            ->where('document_type', strtoupper($type))
+            ->firstOrFail();
+        if ($doc->document_type === 'ELC') return response()->json(['message' => 'ELC documents are view-only from the profile page.'], 403);
+        Storage::disk('local')->delete($doc->file_path);
+        $doc->delete();
+        return response()->json(['message' => 'Document deleted.', 'type' => $type]);
     }
 }

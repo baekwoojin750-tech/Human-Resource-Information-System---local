@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'documents/*',
             'collabora/*',
+            'wopi/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

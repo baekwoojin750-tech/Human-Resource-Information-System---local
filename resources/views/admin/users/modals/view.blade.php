@@ -663,6 +663,23 @@ function openVmFilesModal(key, files) {
             const row   = document.createElement('div');
             row.style.cssText = 'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);' +
                 'border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;';
+            const editButton = file.can_edit && file.edit_url ? `
+                    <button onclick="window.open('${file.edit_url}', '_blank')"
+                       style="display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:7px;
+                              border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.12);
+                              color:#86efac;font-size:11px;font-weight:600;cursor:pointer;
+                              white-space:nowrap;transition:all .13s;"
+                       onmouseover="this.style.background='rgba(34,197,94,0.25)'"
+                       onmouseout="this.style.background='rgba(34,197,94,0.12)'">
+                        <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M12 20h9"/>
+                            <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
+                        </svg>
+                        Edit
+                    </button>
+            ` : '';
+
             row.innerHTML = `
                 <div style="width:36px;height:36px;border-radius:8px;background:${color}20;border:1px solid ${color}40;
                             display:flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -676,6 +693,7 @@ function openVmFilesModal(key, files) {
                     </div>
                 </div>
                 <div style="display:flex;gap:6px;flex-shrink:0;">
+                    ${editButton}
                     <button onclick="openVmPreview('${file.preview_url}', '${file.name}', '${file.collabora_url}')"
                        style="display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:7px;
                               border:1px solid rgba(99,102,241,0.35);background:rgba(99,102,241,0.12);

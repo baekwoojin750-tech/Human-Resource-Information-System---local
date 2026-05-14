@@ -26,7 +26,7 @@ class ServiceRecordController extends Controller
         $records = $user->serviceRecords()
             ->where('status', 'active')
             ->orderByDesc('created_at')
-            ->with('files')                    // ← eager-load to avoid N+1 and ensure file_count/total_size accessors use the cached relation
+            ->with('files')                    // â† eager-load to avoid N+1 and ensure file_count/total_size accessors use the cached relation
             ->get()
             ->map(fn(ServiceRecord $record) => [
                 'id'          => $record->id,
@@ -246,8 +246,13 @@ class ServiceRecordController extends Controller
         if (Storage::disk('local')->exists($file->file_path)) {
             Storage::disk('local')->delete($file->file_path);
         }
-
+        $record = $file->serviceRecord;
         $file->delete();
+
+        // Auto-delete the parent record if it has no files left
+        if ($record->files()->count() === 0) {
+            $record->delete();
+        }
 
         return response()->json(['message' => 'File deleted successfully.']);
     }

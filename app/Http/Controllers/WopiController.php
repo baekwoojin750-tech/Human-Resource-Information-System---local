@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserTemplate;
+use App\Models\EmployeeDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -19,13 +20,14 @@ class WopiController extends Controller
         $meta    = $this->resolveFileMeta($payload);
 
         $canWrite = ($payload['type'] === 'employee-document')
-    ? false
-    : ! ($payload['readOnly'] ?? true);
+            ? (($payload['documentType'] ?? null) === 'ELC' && ($payload['canEditElc'] ?? false) && ! ($payload['readOnly'] ?? true))
+            : ! ($payload['readOnly'] ?? true);
 
         return response()->json([
             'BaseFileName'           => $meta['name'],
             'Size'                   => $meta['size'],
             'Version'                => $meta['version'],
+            'LastModifiedTime'       => $meta['last_modified'] ?? now()->toIso8601String(),
             'OwnerId'                => (string) ($payload['userId'] ?? $payload['employeeId'] ?? 'system'),
             'UserId'                 => (string) ($payload['userId'] ?? $payload['employeeId'] ?? 'guest'),
             'UserFriendlyName'       => ucfirst($payload['userType'] ?? 'User') . ' ' . ($payload['userId'] ?? $payload['employeeId'] ?? ''),
@@ -35,7 +37,7 @@ class WopiController extends Controller
             'UserCanNotWriteRelative' => true,
             'SupportsRename'          => false,
             'UserCanRename'           => false,
-            'SupportsLocks'          => false,
+            'SupportsLocks'          => $canWrite,
             'SupportsFolders'        => false,
             'SupportsCoauth'         => false,
             'DisablePrint'           => false,
@@ -54,12 +56,47 @@ class WopiController extends Controller
         return $this->streamFile($payload);
     }
 
+    public function handleFileOperation(string $token, Request $request)
+    {
+        $payload = $this->resolvePayload($token);
+        $override = strtoupper((string) $request->header('X-WOPI-Override', ''));
+        $lock = (string) $request->header('X-WOPI-Lock', '');
+        $oldLock = (string) $request->header('X-WOPI-OldLock', '');
+        $lockKey = $this->lockCacheKey($payload);
+        $currentLock = (string) Cache::get($lockKey, '');
+
+        return match ($override) {
+            'LOCK' => $this->wopiLock($lockKey, $currentLock, $lock, $oldLock),
+            'REFRESH_LOCK' => $this->wopiRefreshLock($lockKey, $currentLock, $lock),
+            'UNLOCK' => $this->wopiUnlock($lockKey, $currentLock, $lock),
+            'GET_LOCK' => response('', 200)->header('X-WOPI-Lock', $currentLock),
+            default => response('', 200),
+        };
+    }
+
     public function putFileContents(string $token, Request $request)
     {
         $payload = $this->resolvePayload($token);
+        $override = strtoupper((string) $request->header('X-WOPI-Override', 'PUT'));
+        $lock = (string) $request->header('X-WOPI-Lock', '');
+        $currentLock = (string) Cache::get($this->lockCacheKey($payload), '');
+
+        if ($override !== 'PUT') {
+            Log::info('WOPI non-PUT override ignored', [
+                'override' => $override,
+                'type' => $payload['type'] ?? null,
+                'document_id' => $payload['documentId'] ?? null,
+            ]);
+
+            return response('', 200);
+        }
 
         if ($payload['readOnly'] ?? true) {
             return response()->json(['status' => 'error', 'message' => 'Read-only document'], 403);
+        }
+
+        if ($currentLock !== '' && $lock !== '' && ! hash_equals($currentLock, $lock)) {
+            return response('', 409)->header('X-WOPI-Lock', $currentLock);
         }
 
         $content = $request->getContent();
@@ -69,9 +106,19 @@ class WopiController extends Controller
 
         try {
             $this->saveFile($payload, $content);
-            return response()->json(['LastModifiedTime' => now()->toIso8601String()]);
+            $meta = $this->resolveFileMeta($payload);
+
+            return response()->json([
+                'LastModifiedTime' => now()->toIso8601String(),
+                'LastModifiedTimeUserFriendly' => now()->format('M d, Y h:i A'),
+            ])->header('X-WOPI-ItemVersion', $meta['version']);
         } catch (\Throwable $e) {
-            Log::error('WOPI PutFile failed', ['token' => $token, 'error' => $e->getMessage()]);
+            Log::error('WOPI PutFile failed', [
+                'token' => $token,
+                'type' => $payload['type'] ?? null,
+                'document_id' => $payload['documentId'] ?? null,
+                'error' => $e->getMessage(),
+            ]);
             return response()->json(['status' => 'error', 'message' => 'Save failed'], 500);
         }
     }
@@ -108,15 +155,18 @@ class WopiController extends Controller
                     'name'    => $template->original_name,
                     'size'    => (int) $template->size,
                     'version' => (string) $template->updated_at?->timestamp,
+                    'last_modified' => $template->updated_at?->toIso8601String() ?? now()->toIso8601String(),
                 ];
 
             case 'employee-document':
-                $filePath = $payload['filePath'];
+                $document = $this->resolveEmployeeDocument($payload);
+                $filePath = $document->file_path;
                 abort_unless(Storage::disk('local')->exists($filePath), 404, 'Employee document not found.');
                 return [
-                    'name'    => $payload['originalName'] ?? basename($filePath),
-                    'size'    => (int) Storage::disk('local')->size($filePath),
-                    'version' => (string) Storage::disk('local')->lastModified($filePath),
+                    'name'    => $document->original_name ?: ($payload['originalName'] ?? basename($filePath)),
+                    'size'    => (int) ($document->size ?: Storage::disk('local')->size($filePath)),
+                    'version' => $this->documentVersion($document),
+                    'last_modified' => $document->updated_at?->toIso8601String() ?? now()->toIso8601String(),
                 ];
 
             case 'file':
@@ -125,6 +175,7 @@ class WopiController extends Controller
                     'name'    => $file->name,
                     'size'    => (int) ($file->size ?? Storage::disk('local')->size($file->path)),
                     'version' => (string) ($file->updated_at?->timestamp ?? time()),
+                    'last_modified' => $file->updated_at?->toIso8601String() ?? now()->toIso8601String(),
                 ];
 
             case 'default':
@@ -134,6 +185,7 @@ class WopiController extends Controller
                     'name'    => $payload['fileName'],
                     'size'    => (int) filesize($path),
                     'version' => (string) filemtime($path),
+                    'last_modified' => date('c', filemtime($path)),
                 ];
 
             case 'file-path':
@@ -143,6 +195,7 @@ class WopiController extends Controller
                     'name'    => basename($payload['filePath']),
                     'size'    => (int) filesize($path),
                     'version' => (string) filemtime($path),
+                    'last_modified' => date('c', filemtime($path)),
                 ];
 
             default:
@@ -167,11 +220,12 @@ class WopiController extends Controller
                 );
 
             case 'employee-document':
-                $filePath     = $payload['filePath'];
+                $document     = $this->resolveEmployeeDocument($payload);
+                $filePath     = $document->file_path;
                 abort_unless(Storage::disk('local')->exists($filePath), 404, 'Employee document not found.');
                 // Use Storage::disk('local')->path() to correctly resolve the absolute path
                 $absolutePath = Storage::disk('local')->path($filePath);
-                $fileName     = $payload['originalName'] ?? basename($filePath);
+                $fileName     = $document->original_name ?: ($payload['originalName'] ?? basename($filePath));
                 $mime         = mime_content_type($absolutePath) ?: 'application/octet-stream';
 
                 return response()->stream(function () use ($absolutePath) {
@@ -246,7 +300,29 @@ class WopiController extends Controller
 
             case 'employee-document':
                 // Employee uploaded docs are read-only in viewer — should never reach here
-                abort(403, 'Employee documents are read-only.');
+                if (($payload['documentType'] ?? null) !== 'ELC' || ! ($payload['canEditElc'] ?? false)) {
+                    abort(403, 'Employee documents are read-only.');
+                }
+
+                $document = $this->resolveEmployeeDocument($payload);
+
+                if ($document->document_type !== 'ELC') {
+                    abort(403, 'Only ELC documents can be edited here.');
+                }
+
+                Storage::disk('local')->put($document->file_path, $content);
+                $document->update([
+                    'size'       => strlen($content),
+                    'updated_at' => now(),
+                ]);
+
+                Log::info('ELC document saved through WOPI', [
+                    'document_id' => $document->id,
+                    'employee_id' => $document->employee_id,
+                    'file_path' => $document->file_path,
+                    'bytes' => strlen($content),
+                ]);
+                break;
 
             case 'file':
                 $file = \App\Models\File::findOrFail($payload['fileId']);
@@ -263,5 +339,86 @@ class WopiController extends Controller
                 file_put_contents($path, $content);
                 break;
         }
+    }
+
+    private function resolveEmployeeDocument(array $payload): EmployeeDocument
+    {
+        if (! empty($payload['documentId'])) {
+            return EmployeeDocument::where('id', $payload['documentId'])
+                ->when(isset($payload['employeeId']), fn ($query) => $query->where('employee_id', $payload['employeeId']))
+                ->firstOrFail();
+        }
+
+        return EmployeeDocument::where('file_path', $payload['filePath'] ?? null)->firstOrFail();
+    }
+
+    private function documentVersion(EmployeeDocument $document): string
+    {
+        $timestamp = $document->updated_at?->getTimestamp() ?? 0;
+
+        return implode(':', [
+            $document->id,
+            $timestamp,
+            (int) ($document->size ?? 0),
+        ]);
+    }
+
+    private function lockCacheKey(array $payload): string
+    {
+        if (($payload['type'] ?? null) === 'employee-document' && ! empty($payload['documentId'])) {
+            return 'wopi_lock:employee-document:' . $payload['documentId'];
+        }
+
+        return 'wopi_lock:' . md5(json_encode([
+            $payload['type'] ?? 'unknown',
+            $payload['fileId'] ?? null,
+            $payload['filePath'] ?? null,
+            $payload['userId'] ?? null,
+            $payload['userType'] ?? null,
+            $payload['key'] ?? null,
+        ]));
+    }
+
+    private function wopiLock(string $lockKey, string $currentLock, string $requestedLock, string $oldLock = '')
+    {
+        if ($requestedLock === '') {
+            return response('', 400);
+        }
+
+        if ($currentLock !== '' && $oldLock !== '' && hash_equals($currentLock, $oldLock)) {
+            Cache::put($lockKey, $requestedLock, now()->addMinutes(30));
+
+            return response('', 200);
+        }
+
+        if ($currentLock !== '' && ! hash_equals($currentLock, $requestedLock)) {
+            return response('', 409)->header('X-WOPI-Lock', $currentLock);
+        }
+
+        Cache::put($lockKey, $requestedLock, now()->addMinutes(30));
+
+        return response('', 200);
+    }
+
+    private function wopiRefreshLock(string $lockKey, string $currentLock, string $requestedLock)
+    {
+        if ($currentLock === '' || hash_equals($currentLock, $requestedLock)) {
+            Cache::put($lockKey, $requestedLock, now()->addMinutes(30));
+
+            return response('', 200);
+        }
+
+        return response('', 409)->header('X-WOPI-Lock', $currentLock);
+    }
+
+    private function wopiUnlock(string $lockKey, string $currentLock, string $requestedLock)
+    {
+        if ($currentLock === '' || hash_equals($currentLock, $requestedLock)) {
+            Cache::forget($lockKey);
+
+            return response('', 200);
+        }
+
+        return response('', 409)->header('X-WOPI-Lock', $currentLock);
     }
 }

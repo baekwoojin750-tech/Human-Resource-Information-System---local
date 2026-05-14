@@ -1408,7 +1408,7 @@ main.app-content {
                             <div class="pp-fname-row">
                                 <span class="pp-fname">{{ $f['name'] }}</span>
                                 @if($f['done'])
-                                    <span class="pp-freplace-badge">Replace</span>
+                                    <span class="pp-freplace-badge">{{ $f['name'] === 'ELC' ? 'View' : 'Replace' }}</span>
                                 @else
                                     <span class="pp-fchev">›</span>
                                 @endif
@@ -4298,6 +4298,11 @@ function ppFmtSize(bytes) {
     var _file   = null;
     var _valid  = false;
     var _cell   = null;
+    var _readOnlyDocumentKeys = ['ELC'];
+
+    function ppIsReadOnlyDocumentKey(key) {
+        return _readOnlyDocumentKeys.indexOf(String(key || '').toUpperCase()) !== -1;
+    }
  
     /*
      * Base URL for the "list files for this slot" API.
@@ -4369,7 +4374,7 @@ function ppFmtSize(bytes) {
                 ? '<a class="pp-upload-file-action-btn dl" href="' + v.download_url + '" download onclick="event.stopPropagation()">' + dlSvg + ' Download</a>'
                 : '';
             /* SRM files must use the service-record delete endpoint, not the profile-document one */
-            var delBtn = v.id
+            var delBtn = v.id && !ppIsReadOnlyDocumentKey(_key)
                 ? (v.is_srm
                     ? '<button class="pp-upload-file-action-btn del" onclick="event.stopPropagation();ppSrmDeleteFile(' + v.id + ')" title="Delete">' + trashSvg + ' Delete</button>'
                     : '<button class="pp-upload-file-action-btn del" onclick="event.stopPropagation();ppConfirmDeleteFile(' + v.id + ',\'' + safeName + '\')">' + trashSvg + ' Delete</button>')
@@ -4517,6 +4522,7 @@ function ppFmtSize(bytes) {
         _accept = cell.dataset.accept;
         _type   = cell.dataset.type;
         _cell   = cell;
+        var isReadOnlyDocument = ppIsReadOnlyDocumentKey(_key);
 
         /* Expose the current-key fetch so external code (e.g. ppSrmDeleteFile)
            can refresh the right-panel file list without knowing the key. */
@@ -4535,7 +4541,7 @@ function ppFmtSize(bytes) {
         }
 
         document.getElementById('pp-up-icon').textContent  = icon;
-        document.getElementById('pp-up-title').textContent = 'Upload — ' + cell.dataset.label;
+        document.getElementById('pp-up-title').textContent = (isReadOnlyDocument ? 'View — ' : 'Upload — ') + cell.dataset.label;
         document.getElementById('pp-up-sub').textContent   = cell.dataset.sub;
         document.getElementById('pp-up-hint').textContent  = _key === 'SERVICE_RECORDS'
             ? 'Accepted: PDF, DOCX, XLSX, PNG, JPG and more'
@@ -4543,6 +4549,9 @@ function ppFmtSize(bytes) {
         document.getElementById('pp-up-input').setAttribute('accept', _accept);
  
         ppResetUploadState();
+
+        document.querySelector('#pp-upload-modal .pp-upload-left').style.display = isReadOnlyDocument ? 'none' : '';
+        document.getElementById('pp-up-submit').style.display = isReadOnlyDocument ? 'none' : '';
  
         /* Always fetch the latest list from the DB — never rely on DOM attributes */
         ppFetchFileList(_key);
@@ -4568,6 +4577,8 @@ function ppFmtSize(bytes) {
     function ppResetUploadState() {
         _file  = null;
         _valid = false;
+        document.querySelector('#pp-upload-modal .pp-upload-left').style.display = '';
+        document.getElementById('pp-up-submit').style.display = '';
         var inp = document.getElementById('pp-up-input');
         if (inp) inp.value = '';
         document.getElementById('pp-up-chip').classList.remove('show');
@@ -4583,6 +4594,7 @@ function ppFmtSize(bytes) {
     /* ── file chosen via input / drop ───────────────────────── */
     window.ppFileChosen = function (file) {
         if (!file) return;
+        if (ppIsReadOnlyDocumentKey(_key)) return;
         _file = file;
  
         var ext      = file.name.split('.').pop().toLowerCase();
@@ -4626,6 +4638,7 @@ function ppFmtSize(bytes) {
     /* ── perform upload ─────────────────────────────────────── */
     window.ppDoUpload = function () {
         if (!_file || !_valid) return;
+        if (ppIsReadOnlyDocumentKey(_key)) return;
 
         /* Detect whether this is a service-record file upload */
         var isSrm        = _key && _key.indexOf('srm_') === 0;
@@ -4836,6 +4849,7 @@ function ppFmtSize(bytes) {
 
     /* ── Delete: show confirmation modal ────────────────────── */
     window.ppConfirmDeleteFile = function (docId, fileName) {
+        if (ppIsReadOnlyDocumentKey(_key)) return;
         var modal = document.getElementById('pp-doc-delete-modal');
         document.getElementById('pp-doc-del-filename').textContent = fileName || 'this file';
         document.getElementById('pp-doc-del-confirm-btn').onclick = function () {

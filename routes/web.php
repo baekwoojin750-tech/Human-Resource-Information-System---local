@@ -18,13 +18,13 @@ use App\Http\Controllers\Employee\ArchivedController as EmployeeArchivedControll
 
 
 
-// ── Public Routes ─────────────────────────────────────────────────────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬ Public Routes Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/deactivated', fn () => view('auth.deactivated'))->name('deactivated');
 
-// ── Admin Routes ──────────────────────────────────────────────────────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬ Admin Routes Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth.admin'])
@@ -40,7 +40,8 @@ Route::prefix('admin')
         Route::get('/profile/documents/{type}/download', [ProfileController::class, 'downloadDocumentAdmin'])->name('profile.document.download');
         Route::get('/profile/documents/{type}/view',     [ProfileController::class, 'viewDocumentAdmin'])    ->name('profile.document.view');
         Route::delete('/profile/documents/{id}',         [ProfileController::class, 'deleteDocumentByIdAdmin'])->name('profile.document.delete-by-id')->where('id', '[0-9]+');
-        Route::delete('/profile/documents/{type}',       [ProfileController::class, 'deleteDocumentAdmin'])  ->name('profile.document.delete');
+        Route::delete('/profile/documents/{type}',       [ProfileController::class, 'deleteDocumentAdmin'])  ->where('type', '[A-Za-z_]+');
+
 
         Route::get('/profile/documents/{key}/files', [ProfileController::class, 'getDocumentFilesAdmin']) ->name('profile.document.files');
 
@@ -50,6 +51,10 @@ Route::prefix('admin')
         Route::get('users/{user}/files/{type}/download', [UserManagementController::class, 'downloadUserFile'])->name('users.files.download');
         Route::get('users/{user}/files/{type}/preview', [UserManagementController::class, 'previewUserFile'])->name('users.files.preview');
         Route::get('users/{user}/files/{type}/collabora', [UserManagementController::class, 'collaboraUserFile'])->name('users.files.collabora');
+        Route::get('users/{user}/files/{type}/edit', [UserManagementController::class, 'editUserFile'])->name('users.files.edit');
+        Route::get('users/{user}/service-records/files/{file}/download', [UserManagementController::class, 'downloadUserServiceRecordFile'])->name('users.service-records.files.download');
+        Route::get('users/{user}/service-records/files/{file}/preview', [UserManagementController::class, 'previewUserServiceRecordFile'])->name('users.service-records.files.preview');
+        Route::get('users/{user}/service-records/files/{file}/collabora', [UserManagementController::class, 'collaboraUserServiceRecordFile'])->name('users.service-records.files.collabora');
 
         Route::resource('departments', DepartmentController::class)->names('departments');
         Route::resource('positions',   PositionController::class)->names('positions');
@@ -74,7 +79,7 @@ Route::prefix('admin')
 
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('logs.index');
 
-        // ── Learning & Development (Admin) ────────────────────────────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ Learning & Development (Admin) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         Route::get('/learning-development',        [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'index'])
             ->name('learning-development.index');
         Route::post('/learning-development',       [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'store'])
@@ -82,7 +87,7 @@ Route::prefix('admin')
         Route::get('/learning-development/export', [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'export'])
             ->name('learning-development.export');
 
-        // ↓↓ bulk-delete must be before the {learningDevelopment} wildcard routes ↓↓
+        // Ã¢â€ â€œÃ¢â€ â€œ bulk-delete must be before the {learningDevelopment} wildcard routes Ã¢â€ â€œÃ¢â€ â€œ
         Route::post('/learning-development/bulk-delete', [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'bulkDestroy'])
             ->name('learning-development.bulk-destroy');
 
@@ -93,7 +98,7 @@ Route::prefix('admin')
         Route::delete('/learning-development/{learningDevelopment}', [App\Http\Controllers\Admin\LearningDevelopmentController::class, 'destroy'])
             ->name('learning-development.destroy');
 
-        // ── Service Records (Admin) ───────────────────────────────────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ Service Records (Admin) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         // IMPORTANT: static-segment routes (files/{fileId}) must come BEFORE
         // the wildcard {recordId} route so Laravel doesn't swallow "files" as an ID.
         Route::get('/service-records',                         [ServiceRecordController::class, 'getUserServiceRecords'])->name('service-records.index');
@@ -106,7 +111,7 @@ Route::prefix('admin')
         Route::delete('/service-records/{recordId}',           [ServiceRecordController::class, 'delete'])              ->name('service-records.delete');
     });
 
-// ── Employee Routes ───────────────────────────────────────────────────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬ Employee Routes Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 Route::prefix('employee')
     ->name('employee.')
     ->middleware(['auth.employee'])
@@ -120,7 +125,8 @@ Route::prefix('employee')
         Route::post('/profile/documents',               [ProfileController::class, 'uploadDocument'])  ->name('profile.document.upload');
         Route::get('/profile/documents/{type}/download',[ProfileController::class, 'downloadDocument'])->name('profile.document.download');
         Route::get('/profile/documents/{type}/view',    [ProfileController::class, 'viewDocument'])    ->name('profile.document.view');
-        Route::delete('/profile/documents/{type}',      [ProfileController::class, 'deleteDocument'])  ->name('profile.document.delete');
+        Route::delete('/profile/documents/{type}',      [ProfileController::class, 'deleteDocument'])  ->where('type', '[A-Za-z_]+');
+
 
         Route::get('/profile/documents/{type}/collabora-view', [ProfileController::class, 'viewDocumentCollabora'])->name('profile.document.collabora-view');
 
@@ -142,13 +148,13 @@ Route::prefix('employee')
         Route::post('/archived/{id}/restore', [EmployeeArchivedController::class, 'restore'])        ->name('archived.restore');
         Route::delete('/archived/{id}',       [EmployeeArchivedController::class, 'archiveDestroy']) ->name('archived.destroy');
 
-        // ── Learning & Development (Employee) ─────────────────────────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ Learning & Development (Employee) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         Route::get('/learning-development', [App\Http\Controllers\Employee\LearningDevelopmentController::class, 'index'])
             ->name('learning-development.index');
         Route::post('/learning-development', [App\Http\Controllers\Employee\LearningDevelopmentController::class, 'store'])
             ->name('learning-development.store');
 
-        // ↓↓ bulk-delete must be before the {learningDevelopment} wildcard routes ↓↓
+        // Ã¢â€ â€œÃ¢â€ â€œ bulk-delete must be before the {learningDevelopment} wildcard routes Ã¢â€ â€œÃ¢â€ â€œ
         Route::post('/learning-development/bulk-delete', [App\Http\Controllers\Employee\LearningDevelopmentController::class, 'bulkDestroy'])
             ->name('learning-development.bulk-destroy');
 
@@ -157,7 +163,7 @@ Route::prefix('employee')
         Route::delete('/learning-development/{learningDevelopment}', [App\Http\Controllers\Employee\LearningDevelopmentController::class, 'destroy'])
             ->name('learning-development.destroy');
 
-        // ── Service Records (Employee) ────────────────────────────────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ Service Records (Employee) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         // IMPORTANT: static-segment routes (files/{fileId}) must come BEFORE
         // the wildcard {recordId} route so Laravel doesn't swallow "files" as an ID.
         Route::get('/service-records',                         [ServiceRecordController::class, 'getUserServiceRecords'])->name('service-records.index');
@@ -170,7 +176,7 @@ Route::prefix('employee')
         Route::delete('/service-records/{recordId}',           [ServiceRecordController::class, 'delete'])              ->name('service-records.delete');
     });
 
-// ── Collabora Document Editor Routes ──────────────────────────────────────────
+// Ã¢â€â‚¬Ã¢â€â‚¬ Collabora Document Editor Routes Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 // NOTE: Auth is handled inside UserTemplateController::getCurrentUser()
 // which checks both admin and employee guards directly.
 Route::prefix('collabora')
@@ -178,7 +184,7 @@ Route::prefix('collabora')
     ->middleware(['web'])
     ->group(function () {
 
-        // ── File-manager file viewer/editor (used by index_blade) ─────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ File-manager file viewer/editor (used by index_blade) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         // IMPORTANT: These must be declared BEFORE the wildcard user-template
         // routes to prevent {userId} from swallowing the literal "viewer"
         // or "editor" segment.
@@ -190,7 +196,7 @@ Route::prefix('collabora')
             [CollaboraController::class, 'editorById'])
             ->name('editor.by.id');
 
-        // ── User template editor/viewer/download routes ───────────────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ User template editor/viewer/download routes Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         Route::get('/user-template/{userId}/{userType}/{key}/editor',
             [CollaboraController::class, 'editorUserTemplate'])
             ->name('user-template.editor');
@@ -208,7 +214,7 @@ Route::prefix('collabora')
             [UserTemplateController::class, 'download'])
             ->name('user-template.download');
 
-        // ── Serve documents to Collabora ──────────────────────────────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ Serve documents to Collabora Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
         // Serve a file-manager file by ID to Collabora.
         Route::get('/document/{id}',
@@ -237,14 +243,14 @@ Route::prefix('collabora')
             [CollaboraController::class, 'save'])
             ->name('save');
 
-        // ── Legacy / fallback view routes ─────────────────────────────────────
+        // Ã¢â€â‚¬Ã¢â€â‚¬ Legacy / fallback view routes Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         Route::get('/view/{fileId?}',
             [CollaboraController::class, 'view'])
             ->name('view');
     });
 
-// ── WOPI Host Routes (called server-to-server by Collabora Online) ─────────────
-// These routes MUST NOT have auth middleware — Collabora calls them directly
+// Ã¢â€â‚¬Ã¢â€â‚¬ WOPI Host Routes (called server-to-server by Collabora Online) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// These routes MUST NOT have auth middleware Ã¢â‚¬â€ Collabora calls them directly
 // from inside the Docker network using the internal nginx URL.
 // Security is handled via short-lived UUID tokens stored in the Laravel cache.
 Route::prefix('wopi')
@@ -252,17 +258,21 @@ Route::prefix('wopi')
     ->middleware(['web'])
     ->group(function () {
 
-        // CheckFileInfo — called first by Collabora to get file metadata
+        // CheckFileInfo Ã¢â‚¬â€ called first by Collabora to get file metadata
         Route::get('/files/{token}',
             [WopiController::class, 'checkFileInfo'])
             ->name('files.info');
 
-        // GetFile — called by Collabora to download the document
+        Route::post('/files/{token}',
+            [WopiController::class, 'handleFileOperation'])
+            ->name('files.operation');
+
+        // GetFile Ã¢â‚¬â€ called by Collabora to download the document
         Route::get('/files/{token}/contents',
             [WopiController::class, 'getFileContents'])
             ->name('files.contents');
 
-        // PutFile — called by Collabora to save changes after editing
+        // PutFile Ã¢â‚¬â€ called by Collabora to save changes after editing
         Route::post('/files/{token}/contents',
             [WopiController::class, 'putFileContents'])
             ->name('files.save');
@@ -279,5 +289,5 @@ Route::middleware('auth:admin')->group(function () {
     Route::get('admin/profile/documents/view-by-id/{id}',     [App\Http\Controllers\ProfileController::class, 'viewDocumentByIdAdmin'])->name('admin.profile.document.view.by-id');
 });
 
-Route::delete('employee/profile/documents/{id}', [App\Http\Controllers\ProfileController::class, 'deleteDocumentById'])->name('employee.profile.document.delete-by-id')->middleware('auth:employee');
-Route::delete('admin/profile/documents/{id}', [App\Http\Controllers\ProfileController::class, 'deleteDocumentByIdAdmin'])->name('admin.profile.document.delete-by-id')->middleware('auth:admin');
+Route::delete('employee/profile/documents/{id}', [App\Http\Controllers\ProfileController::class, 'deleteDocumentById'])->name('employee.profile.document.delete-by-id')->whereNumber('id')->middleware('auth:employee');
+Route::delete('admin/profile/documents/{id}', [App\Http\Controllers\ProfileController::class, 'deleteDocumentByIdAdmin'])->name('admin.profile.document.delete-by-id')->whereNumber('id')->middleware('auth:admin');
